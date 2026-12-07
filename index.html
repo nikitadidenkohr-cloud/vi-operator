@@ -678,9 +678,18 @@ var BOSSES = [
 ];
 /* ===== ОПЕРАТОРСКАЯ АКАДЕМИЯ · движок ===== */
 var TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-var KEY = 'vi_op_v1', VER = 'v1.0 · 08.12.2026';
+var KEY = 'vi_op_v1', VER = 'v1.1 · 08.12.2026';
+var API = 'https://rmzvhxnnlfsmxixxgvip.supabase.co/functions/v1/academy';
+var QKEY = 'vi_op_q1';
 
 var S = {sal:0, xp:0, streak:0, lastDay:'', les:{}, boss:{}, debt:[], pens:{}, errs:0, best:{}, held:0};
+
+/* ---------- адреса вопросов: остров.урок.номер ---------- */
+var QADDR = {};
+ISLANDS.forEach(function(is){ is.lessons.forEach(function(l,li){ l.q.forEach(function(q,qi){
+  q._a = is.id+'.'+li+'.'+qi; QADDR[q._a] = q;
+}); }); });
+function byAddr(a){ return QADDR[a]||null; }
 
 /* ---------- узлы карты ---------- */
 var NODES = [];
@@ -695,37 +704,139 @@ var RANKS = [
   [10,'Работает без подсказок'],[15,'Закрывает кассу сам'],[20,'Готов к тесту'],[99,'Оператор']
 ];
 
-/* ---------- хранение ---------- */
+/* ---------- хранение ----------
+   Один ключ CloudStorage вмещает 4096 символов, ключей на пользователя — 1024.
+   Поэтому состояние ужимается (pack) и, если всё же не влезает, режется на части
+   по 3500 символов: vi1n — число частей, vi1_0..vi1_N — сами части.
+   Потолок по факту снимается: 1023 части × 3500 ≈ 3,5 МБ на человека.      */
+var CHUNK = 3500, MAXCH = 1000, DEBT_MAX = 60;
+function pack(){
+  return JSON.stringify({
+    v:2, s:S.sal, x:S.xp, k:S.streak, d:S.lastDay, h:S.held||0, e:S.errs,
+    l:Object.keys(S.les), b:Object.keys(S.boss), q:S.debt, p:S.pens
+  });
+}
+function unpack(raw){
+  var o; try{ o = JSON.parse(raw); }catch(e){ return false; }
+  if(!o) return false;
+  if(o.v===2){
+    S.sal=o.s||0; S.xp=o.x||0; S.streak=o.k||0; S.lastDay=o.d||''; S.held=o.h||0; S.errs=o.e||0;
+    S.les={}; (o.l||[]).forEach(function(k){ S.les[k]=true; });
+    S.boss={}; (o.b||[]).forEach(function(k){ S.boss[k]=true; });
+    S.debt=(o.q||[]).filter(function(a){ return typeof a==='string' && QADDR[a]; });
+    S.pens=o.p||{};
+  } else {
+    // старый формат: долг лежал целыми вопросами — переводим в адреса
+    for(var k in o) S[k]=o[k];
+    S.debt=(S.debt||[]).map(function(d){
+      if(typeof d==='string') return d;
+      return (d && d.q && d.q._a) ? d.q._a : null;
+    }).filter(function(a){ return a && QADDR[a]; });
+    S.held=S.held||0;
+  }
+  if(S.debt.length>DEBT_MAX) S.debt=S.debt.slice(-DEBT_MAX);
+  return true;
+}
+function cloudWrite(j){
+  if(!(TG && TG.CloudStorage && TG.CloudStorage.setItem)) return;
+  var parts=[]; for(var i=0;i<j.length;i+=CHUNK) parts.push(j.slice(i,i+CHUNK));
+  if(parts.length>MAXCH) parts=parts.slice(0,MAXCH);
+  try{
+    TG.CloudStorage.setItem(KEY+'n', String(parts.length), function(){});
+    parts.forEach(function(pt,i){ TG.CloudStorage.setItem(KEY+'_'+i, pt, function(){}); });
+  }catch(e){}
+}
+function cloudRead(cb){
+  if(!(TG && TG.CloudStorage && TG.CloudStorage.getItem)) return cb(null);
+  var done=false, t=setTimeout(function(){ if(!done){done=true;cb(null);} },2200);
+  try{
+    TG.CloudStorage.getItem(KEY+'n', function(err,n){
+      if(done) return;
+      n = parseInt(n||'0',10);
+      if(err || !n){ done=true; clearTimeout(t); return cb(null); }
+      var got=0, buf=new Array(n);
+      for(var i=0;i<n;i++)(function(i){
+        TG.CloudStorage.getItem(KEY+'_'+i, function(e2,v){
+          if(done) return;
+          buf[i]=v||''; got++;
+          if(got===n){ done=true; clearTimeout(t); cb(buf.join('')); }
+        });
+      })(i);
+    });
+  }catch(e){ if(!done){done=true;clearTimeout(t);cb(null);} }
+}
+var syncT = null;
 function save(){
-  var j = JSON.stringify(S);
+  var j = pack();
   try{ localStorage.setItem(KEY, j); }catch(e){}
-  try{ if(TG && TG.CloudStorage && TG.CloudStorage.setItem) TG.CloudStorage.setItem(KEY, j, function(){}); }catch(e){}
+  cloudWrite(j);
+  if(syncT) clearTimeout(syncT);
+  syncT = setTimeout(function(){ sync(true); }, 4000);
+}
+function xpOf(raw){
+  try{ var o=JSON.parse(raw); return (o.v===2? o.x : o.xp)||0; }catch(e){ return -1; }
 }
 function load(cb){
-  var local = null;
+  var local=null;
   try{ local = localStorage.getItem(KEY); }catch(e){}
-  function apply(raw){
-    if(raw){ try{ var o = JSON.parse(raw); for(var k in o) S[k] = o[k]; }catch(e){} }
+  cloudRead(function(cloud){
+    var pick = local;
+    if(cloud && (!local || xpOf(cloud) >= xpOf(local))) pick = cloud;
+    if(pick) unpack(pick);
     cb();
-  }
-  if(TG && TG.CloudStorage && TG.CloudStorage.getItem){
-    var fired = false;
-    var t = setTimeout(function(){ if(!fired){ fired=true; apply(local); } }, 1800);
-    try{
-      TG.CloudStorage.getItem(KEY, function(err,val){
-        if(fired) return; fired=true; clearTimeout(t);
-        var pick = local;
-        if(!err && val){
-          try{
-            var c = JSON.parse(val), l = local? JSON.parse(local):null;
-            pick = (!l || (c.xp||0) >= (l.xp||0)) ? val : local;
-          }catch(e){ pick = val; }
-        }
-        apply(pick);
-      });
-    }catch(e){ fired=true; clearTimeout(t); apply(local); }
-  } else apply(local);
+  });
 }
+
+/* ---------- телеметрия ----------
+   События копятся в очереди и уходят пачкой: при завершении урока или боя
+   и раз в 25 секунд. Нет сети — очередь ждёт в localStorage и уйдёт позже. */
+var QUEUE = [];
+try{ QUEUE = JSON.parse(localStorage.getItem(QKEY)||'[]'); }catch(e){ QUEUE = []; }
+function qsave(){ try{ localStorage.setItem(QKEY, JSON.stringify(QUEUE.slice(-400))); }catch(e){} }
+function ev(kind, o){
+  o = o || {};
+  QUEUE.push({
+    kind:kind, at:new Date().toISOString(),
+    addr:o.addr||null, island:o.island||null, lesson:(o.lesson==null?null:o.lesson),
+    qtype:o.qtype||null, ok:(typeof o.ok==='boolean'?o.ok:null),
+    ms:o.ms||null, pen:o.pen||null, title:o.title?String(o.title).slice(0,170):null,
+    extra:o.extra||null
+  });
+  if(QUEUE.length>400) QUEUE = QUEUE.slice(-400);
+  qsave();
+}
+var sending = false;
+function sync(force){
+  if(sending) return;
+  if(!QUEUE.length && !force) return;
+  var who = (TG && TG.initDataUnsafe && TG.initDataUnsafe.user) ? TG.initDataUnsafe.user : null;
+  if(!who){
+    // вне Telegram шлём как «гость устройства», чтобы наставник видел хотя бы факт захода
+    var gid = 0;
+    try{
+      gid = parseInt(localStorage.getItem('vi_guest')||'0',10);
+      if(!gid){ gid = 900000000 + Math.floor(Math.random()*8999999); localStorage.setItem('vi_guest', String(gid)); }
+    }catch(e){ return; }
+    who = {id:gid, first_name:'Гость (вне Telegram)'};
+  }
+  var batch = QUEUE.slice(0,200);
+  sending = true;
+  var body = {
+    initData: (TG && TG.initData) ? TG.initData : '',
+    user: who,
+    state: {xp:S.xp, sal:S.sal, held:S.held||0, streak:S.streak, errs:S.errs,
+            lessons:Object.keys(S.les), bosses:Object.keys(S.boss), debt:S.debt, pens:S.pens},
+    events: batch
+  };
+  try{
+    fetch(API+'/sync', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(res){ sending=false; if(res && res.ok){ QUEUE = QUEUE.slice(batch.length); qsave(); } })
+      .catch(function(){ sending=false; });
+  }catch(e){ sending=false; }
+}
+setInterval(function(){ sync(false); }, 25000);
+try{ window.addEventListener('visibilitychange', function(){ if(document.hidden) sync(false); }); }catch(e){}
 
 /* ---------- утилиты ---------- */
 function $(id){ return document.getElementById(id); }
@@ -835,12 +946,15 @@ var L = null;
 function startLesson(is, idx){
   var les = is.lessons[idx];
   L = {isl:is, idx:idx, q:shuffle(les.q), i:0, lives:3, err:0, sal:0, xp:0, pens:[], debtMode:false, title:les.t};
+  ev('lesson_start', {island:is.id, lesson:idx, title:is.name+' · '+les.t});
   go('scLesson'); drawQ();
 }
 function startDebt(){
   if(!S.debt.length) return;
-  var qs = S.debt.slice(0,8).map(function(d){ return d.q; });
+  var qs = S.debt.slice(0,8).map(byAddr).filter(Boolean);
+  if(!qs.length){ S.debt=[]; save(); go('scMap'); return; }
   L = {isl:{id:0,name:'Разбор ошибок',icon:'🩹'}, idx:-1, q:qs, i:0, lives:3, err:0, sal:0, xp:0, pens:[], debtMode:true, title:'Разбор ошибок'};
+  ev('lesson_start', {title:'Разбор ошибок', extra:{debt:S.debt.length}});
   go('scLesson'); drawQ();
 }
 function quitLesson(){ if(confirm('Выйти? Прогресс этого урока не сохранится.')) go('scMap'); }
@@ -883,6 +997,7 @@ function drawQ(){
     h += '<div class="unit">'+esc(q.unit||'')+'</div>';
   }
   $('qbody').innerHTML = h;
+  L.t0 = Date.now();
   L.sel = (q.t==='multi')? [] : null; L.slots = [];
   foot('<button class="btn" id="chkBtn" disabled onclick="check()">Проверить</button>');
   if(q.t==='num') setTimeout(function(){ var el=$('numin'); if(el) el.focus(); },120);
@@ -967,6 +1082,10 @@ function check(){
   }
 
   var pen = null, add='';
+  var spent = L.t0 ? (Date.now()-L.t0) : null;
+  ev('answer', {addr:q._a, island:(L.debtMode? (q._a? parseInt(q._a,10):null) : L.isl.id),
+     lesson:(L.debtMode?null:L.idx), qtype:q.t, ok:ok, ms:spent,
+     pen:(!ok && q.pen)? q.pen.code : null, title:q.q});
   if(ok){
     hap('ok'); L.xp+=10; L.sal+=0.5;
     add = '<div class="money plus">+10 XP · +0,5 USDT</div>';
@@ -977,7 +1096,10 @@ function check(){
       pen=q.pen; L.pens.push(pen);
       add='<div class="money minus">'+applyPen(pen).txt+'</div>';
     }
-    if(!L.debtMode) S.debt.push({q:q, isl:L.isl.id, t:Date.now()});
+    if(!L.debtMode && q._a && S.debt.indexOf(q._a)<0){
+      S.debt.push(q._a);
+      if(S.debt.length>DEBT_MAX) S.debt.shift();
+    }
     var hh=''; for(var i=0;i<3;i++) hh += '<span class="'+(i<L.lives?'':'off')+'">❤️</span>';
     $('lsHearts').innerHTML = hh;
   }
@@ -999,6 +1121,9 @@ function next(){
   else drawQ();
 }
 function failLesson(){
+  ev('lesson_fail', {island:L.isl.id, lesson:L.idx, ok:false,
+     title:L.isl.name+' · '+L.title, extra:{errors:L.err, at:L.i+1, of:L.q.length}});
+  sync(true);
   $('dnIcon').textContent='🫠';
   $('dnTitle').textContent='Смена сорвана';
   $('dnSub').textContent='Три ошибки за один урок. В реальной смене это уже потерянные деньги. Пройди урок заново — теперь ты знаешь, где подвох.';
@@ -1015,8 +1140,8 @@ function finishLesson(){
   S.sal += L.sal; S.xp += L.xp; S.errs += L.err;
 
   if(L.debtMode){
-    var used = L.q.length;
-    S.debt = S.debt.slice(used);
+    var closed = {}; L.q.forEach(function(q){ closed[q._a]=1; });
+    S.debt = S.debt.filter(function(a){ return !closed[a]; });
   } else {
     var key = L.isl.id+'.'+L.idx;
     var first = !S.les[key];
@@ -1027,6 +1152,9 @@ function finishLesson(){
   var t=today();
   if(S.lastDay!==t){ S.streak = (S.lastDay===yest())? S.streak+1 : 1; S.lastDay=t; }
 
+  ev(L.debtMode?'debt_done':'lesson_done', {island:L.isl.id, lesson:L.idx, ok:(L.err===0),
+     title:L.isl.name+(L.title?' · '+L.title:''), extra:{errors:L.err, xp:L.xp, sal:L.sal}});
+  sync(true);
   var isl = L.isl, finishedIsland = (!L.debtMode && islDone(isl));
   $('dnIcon').textContent = perfect?'🏆':(finishedIsland?'🏅':'✨');
   $('dnTitle').textContent = finishedIsland ? ('Остров '+isl.id+' закрыт') : (perfect?'Чисто!':'Урок пройден');
@@ -1057,6 +1185,7 @@ function openBoss(id){
   $('bossName').textContent=b.name; $('bossSub').textContent=b.sub;
   $('bossCity').textContent=b.city; $('bossClock').textContent=b.clock; $('bossSal').textContent='0';
   $('chat').innerHTML='';
+  ev('boss_start', {addr:b.id, title:b.name});
   go('scBoss');
   bub('sys', null, b.intro);
   $('bossFoot').innerHTML='<button class="btn main" onclick="bossStep()">Начать смену</button>';
@@ -1093,6 +1222,7 @@ function bossStep(){
   }
 }
 function askBoss(st){
+  B.t0 = Date.now();
   bub('sys', null, '❓ '+st.t);
   var h='';
   shuffle(st.opts.map(function(_,i){return i;})).forEach(function(oi){
@@ -1103,6 +1233,8 @@ function askBoss(st){
 }
 function bossPick(si, oi){
   var st = B.b.steps[si], o = st.opts[oi];
+  ev('boss_step', {addr:B.b.id, ok:!!o.ok, ms:(B.t0? Date.now()-B.t0 : null),
+     pen:(!o.ok && o.pen)? o.pen.code : null, title:st.t, extra:{choice:o.t}});
   $('bossFoot').innerHTML='';
   if(o.say) bub('me','Ты', o.say);
   var add='';
@@ -1126,6 +1258,8 @@ function bossPick(si, oi){
 }
 function bossNext(){ B.i++; $('bossFoot').innerHTML=''; bossStep(); }
 function finishBoss(){
+  ev('boss_done', {addr:B.b.id, ok:(B.err===0), title:B.b.name, extra:{errors:B.err}});
+  sync(true);
   var perfect = B.err===0;
   var bonus = perfect?15:5;
   B.sal += bonus; B.xp += perfect?150:60;
@@ -1206,6 +1340,8 @@ function resetAll(){
   }catch(e){}
   load(function(){
     renderMap();
+    ev('open', {title:'Открыл приложение'});
+    sync(true);
     if(TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.first_name){
       var nm = TG.initDataUnsafe.user.first_name;
       if(doneSteps()===0) $('mapHi').textContent = nm+', смена начинается';

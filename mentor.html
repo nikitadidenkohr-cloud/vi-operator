@@ -1,0 +1,127 @@
+<!doctype html><html lang=ru><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=theme-color content="#0b0f14">
+<title>Кабинет наставника — Операторская академия</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#eef3f8;font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(700px 400px at 10% -5%,rgba(34,211,154,.13),transparent 60%),radial-gradient(600px 350px at 95% 0,rgba(155,123,255,.1),transparent 60%)}
+.w{max-width:1080px;margin:0 auto;padding:22px 16px 70px}
+h1{font-size:23px;margin:0 0 3px;letter-spacing:-.5px}
+.mut{color:#93a3b6;font-size:13.5px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.tc{flex:1;min-width:215px;text-align:left;padding:14px;border-radius:16px;background:#151d28;border:1px solid rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,transform .12s}
+.tc:hover{border-color:rgba(34,211,154,.4)}.tc:active{transform:scale(.99)}
+.tc.on{border-color:#22d39a;background:rgba(34,211,154,.08)}
+.tc b{display:block;font-size:16.5px;margin-bottom:5px}
+.tc .r{display:flex;gap:12px;font-size:12.5px;color:#93a3b6;margin-top:7px;flex-wrap:wrap}
+.badge{font-size:10.5px;padding:2px 7px;border-radius:7px;background:rgba(245,200,75,.14);color:#f5c84b;font-weight:700;letter-spacing:.4px}
+.badge.v{background:rgba(34,211,154,.14);color:#22d39a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.st{padding:13px;border-radius:15px;background:#151d28;border:1px solid rgba(255,255,255,.08)}
+.st b{display:block;font-size:23px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.st span{font-size:11.5px;color:#93a3b6;text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.em{color:#22d39a}.gd{color:#f5c84b}.rd{color:#ff5a6a}.bl{color:#4aa8ff}
+h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#93a3b6;margin:26px 0 10px;font-weight:800}
+.box{background:#151d28;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:15px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.05)}
+.row:last-child{border:0}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden;flex:1;max-width:190px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#0f9d75,#22d39a)}
+.bar.r i{background:linear-gradient(90deg,#c0394a,#ff5a6a)}
+code{font:12px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:6px}
+.days{display:flex;gap:4px;align-items:flex-end;height:90px;margin-top:6px}
+.days>div{flex:1;background:linear-gradient(180deg,#22d39a,#0f9d75);border-radius:4px 4px 0 0;min-height:3px;position:relative}
+.days>div>i{position:absolute;left:0;right:0;bottom:0;background:#ff5a6a;border-radius:0 0 4px 4px;display:block}
+.feed{max-height:420px;overflow:auto}
+.fe{display:flex;gap:9px;padding:7px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05);align-items:flex-start}
+.fe .d{color:#5f7285;font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:0 0 7px}
+.ok{background:#22d39a}.no{background:#ff5a6a}.nt{background:#4aa8ff}
+button.rf,.kin{background:#1b2533;border:1px solid rgba(255,255,255,.14);color:#eef3f8;padding:9px 14px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.kin{font-weight:400;min-width:220px}
+.empty{text-align:center;color:#93a3b6;padding:40px 10px}
+.gate{max-width:380px;margin:18vh auto;text-align:center;padding:0 16px}
+.gate h1{margin-bottom:8px}
+</style></head><body>
+<div id=gate class=gate style="display:none">
+  <h1>Кабинет наставника</h1>
+  <p class=mut style="margin-bottom:18px">Введите ключ доступа — он сохранится в этом браузере.</p>
+  <input class=kin id=kinp placeholder="ключ" autocomplete=off>
+  <div style="margin-top:10px"><button class=rf onclick="saveKey()">Войти</button></div>
+</div>
+<div class=w id=main style="display:none">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+<div><h1>Кабинет наставника</h1><div class=mut>Операторская академия · Vietnam изнутри</div></div>
+<button class=rf onclick="loadList()">Обновить</button></div>
+<div id=list class=cards></div><div id=body></div></div>
+<script>
+var API='https://rmzvhxnnlfsmxixxgvip.supabase.co/functions/v1/academy';
+var K=new URLSearchParams(location.search).get('k')||localStorage.getItem('vi_mentor_key')||'';
+var cur=null;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function ago(t){var d=(Date.now()-new Date(t).getTime())/1000;if(d<90)return 'только что';if(d<5400)return Math.round(d/60)+' мин назад';if(d<172800)return Math.round(d/3600)+' ч назад';return Math.round(d/86400)+' дн назад';}
+function tm(t){var d=new Date(t);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+var KIND={open:'зашёл',answer:'ответ',lesson_start:'начал урок',lesson_done:'урок пройден',lesson_fail:'смена сорвана',boss_start:'начал бой',boss_step:'решение в бою',boss_done:'бой закрыт',debt_done:'разбор закрыт'};
+var TN={choice:'выбор',multi:'несколько верных',order:'порядок шагов',spot:'найди ошибку',num:'число'};
+var ISL={1:'Компания и роли',2:'Рабочее место',3:'Что мы меняем',4:'Общение с клиентом',5:'Проверка и скам',6:'Калькулятор',7:'Согласование заявки',8:'Курьерский обмен',9:'Онлайн и банкомат',10:'Валюта и обратный',11:'Нячанг',12:'Учёт операций',13:'Закрытие кассы',14:'Границы и штрафы'};
+function saveKey(){K=document.getElementById('kinp').value.trim();localStorage.setItem('vi_mentor_key',K);location.search='?k='+encodeURIComponent(K);}
+function gate(){document.getElementById('gate').style.display='block';document.getElementById('main').style.display='none';}
+function card(t){var steps=(t.lessons||[]).length+(t.bosses||[]).length;
+ return '<button class="tc'+(cur===t.id?' on':'')+'" onclick="pick('+t.id+')"><b>'+esc(t.name)+(t.verified?' <span class="badge v">подпись ок</span>':' <span class=badge>без подписи</span>')+'</b>'+
+ '<div class=mut>'+(t.username?'@'+esc(t.username):'ID '+t.id)+' · '+ago(t.last_seen)+'</div>'+
+ '<div class=r><span>этапов '+steps+'/29</span><span class=em>'+t.xp+' XP</span><span class=gd>'+t.sal+' USDT</span><span class=rd>ошибок '+t.errs+'</span></div></button>';}
+function loadList(){
+ if(!K){gate();return;}
+ fetch(API+'/stats?k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(d){
+  if(d.error){gate();return;}
+  document.getElementById('gate').style.display='none';document.getElementById('main').style.display='block';
+  var L=d.list||[];
+  if(!L.length){document.getElementById('list').innerHTML='<div class=empty>Пока никто не заходил в приложение.</div>';return;}
+  document.getElementById('list').innerHTML=L.map(card).join('');
+  if(cur===null)pick(L[0].id);
+ }).catch(function(){document.getElementById('list').innerHTML='<div class=empty>Нет связи с базой</div>';});}
+function pick(id){cur=id;loadList();detail(id);}
+function detail(id){
+ document.getElementById('body').innerHTML='<div class=empty>Загружаю…</div>';
+ fetch(API+'/stats?k='+encodeURIComponent(K)+'&id='+id).then(function(r){return r.json()}).then(function(d){
+  if(d.error){document.getElementById('body').innerHTML='<div class=empty>'+esc(d.error)+'</div>';return;}
+  var s=d.sum,o=d.one||{},h='';
+  h+='<div class=grid>'+
+   '<div class=st><b class=em>'+s.pct+'%</b><span>верных ответов</span></div>'+
+   '<div class=st><b>'+s.answers+'</b><span>ответов всего</span></div>'+
+   '<div class=st><b class=bl>'+s.avgSec+' с</b><span>в среднем на ответ</span></div>'+
+   '<div class=st><b>'+s.totalMin+' мин</b><span>в приложении</span></div>'+
+   '<div class=st><b class=gd>'+s.lessonsDone+'</b><span>уроков пройдено</span></div>'+
+   '<div class=st><b class=rd>'+s.lessonsFail+'</b><span>смен сорвано</span></div>'+
+   '<div class=st><b class=gd>'+s.bosses+'</b><span>боёв закрыто</span></div>'+
+   '<div class=st><b class=rd>'+(o.held||0)+'</b><span>удержано USDT</span></div></div>';
+  if(s.bossAll)h+='<div class=mut style="margin:-6px 0 4px">В боях верных решений: '+s.bossRight+' из '+s.bossAll+'</div>';
+  if((o.debt||[]).length)h+='<div class=mut style="margin:2px 0 4px">Висит в разборе ошибок: '+o.debt.length+'</div>';
+  var days=Object.keys(d.byDay||{}).sort().slice(-14);
+  if(days.length){var mx=1;days.forEach(function(k){if(d.byDay[k].n>mx)mx=d.byDay[k].n;});
+   h+='<h2>Активность по дням</h2><div class=box><div class=days>'+days.map(function(k){var v=d.byDay[k];
+    return '<div style="height:'+Math.round(v.n/mx*100)+'%" title="'+k+': '+v.n+' ответов, '+v.bad+' ошибок"><i style="height:'+Math.round(v.bad/v.n*100)+'%"></i></div>';}).join('')+
+   '</div><div style="display:flex;gap:4px;margin-top:5px">'+days.map(function(k){return '<span style="flex:1;text-align:center" class=mut>'+k.slice(8)+'</span>';}).join('')+'</div>'+
+   '<div class=mut style="margin-top:8px">Красным — доля ошибок в этот день</div></div>';}
+  var isl=d.byIsland||{};var ik=Object.keys(isl).filter(function(k){return +k>0;}).sort(function(a,b){return a-b;});
+  if(ik.length){h+='<h2>Где ошибается — по островам</h2><div class=box>'+ik.map(function(k){var v=isl[k];var p=Math.round(v.bad/v.all*100);
+   return '<div class=row><span>'+k+'. '+(ISL[k]||'')+'</span><div class="bar'+(p>30?' r':'')+'"><i style="width:'+Math.max(p,2)+'%"></i></div><span class=mut>'+v.bad+' из '+v.all+' · '+p+'%</span></div>';}).join('')+'</div>';}
+  if((d.hard||[]).length){h+='<h2>Вопросы, которые валит</h2><div class=box>'+d.hard.map(function(q){
+   return '<div class=row><span><code>'+esc(q.addr)+'</code> '+esc(q.title||'')+'</span><span class=rd>'+q.bad+' из '+q.all+'</span></div>';}).join('')+'</div>';}
+  var bt=d.byType||{};var tk=Object.keys(bt);
+  if(tk.length){h+='<h2>По типам заданий</h2><div class=box>'+tk.map(function(k){var v=bt[k];var p=Math.round(v.bad/v.all*100);
+   return '<div class=row><span>'+(TN[k]||k)+'</span><div class="bar'+(p>30?' r':'')+'"><i style="width:'+Math.max(p,2)+'%"></i></div><span class=mut>'+p+'% ошибок · '+v.all+'</span></div>';}).join('')+'</div>';}
+  var pens=o.pens||{};var pk=Object.keys(pens);
+  h+='<h2>Штрафы</h2><div class=box>'+(pk.length?pk.map(function(k){return '<div class=row><code>'+esc(k)+'</code><span class=rd>×'+pens[k]+'</span></div>';}).join(''):'<div class=mut>Ни одного штрафа</div>')+'</div>';
+  h+='<h2>Лента</h2><div class="box feed">'+(d.feed||[]).map(function(e){
+   var c=(e.kind==='answer'||e.kind==='boss_step')?(e.ok?'ok':'no'):'nt';
+   var t=KIND[e.kind]||e.kind;
+   var ex=e.title?' — '+esc(e.title):'';
+   var pen=e.pen?' <code>'+esc(e.pen)+'</code>':'';
+   return '<div class=fe><div class="dot '+c+'"></div><div style="flex:1">'+t+ex+pen+'</div><div class=d>'+tm(e.at)+'</div></div>';
+  }).join('')+'</div>';
+  document.getElementById('body').innerHTML=h;
+ });}
+if(K){localStorage.setItem('vi_mentor_key',K);loadList();}else{gate();}
+setInterval(function(){ if(cur&&K){ detail(cur); loadList(); } },60000);
+</script></body></html>
