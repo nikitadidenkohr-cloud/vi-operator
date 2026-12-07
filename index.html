@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Операторская академия — Vietnam изнутри</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0b0f14; --bg2:#111823; --card:#151d28; --card2:#1b2533;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --tx:#eef3f8; --tx2:#93a3b6; --tx3:#5f7285;
+  --em:#22d39a; --em2:#0f9d75; --gold:#f5c84b; --red:#ff5a6a; --blue:#4aa8ff; --violet:#9b7bff;
+  --ok:rgba(34,211,154,.14); --bad:rgba(255,90,106,.13);
+  --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg); color:var(--tx);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+  overflow-x:hidden; overscroll-behavior:none; -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(760px 420px at 12% -6%, rgba(34,211,154,.16), transparent 62%),
+    radial-gradient(620px 380px at 92% 4%, rgba(155,123,255,.13), transparent 60%),
+    radial-gradient(900px 520px at 50% 108%, rgba(74,168,255,.10), transparent 64%);
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hide{display:none!important}
+
+/* ---------- каркас ---------- */
+#app{min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column;animation:fade .22s ease both}
+.screen.on{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 16px}
+
+/* ---------- верхняя панель ---------- */
+.hud{
+  position:sticky;top:0;z-index:30;padding:calc(var(--safe-top) + 10px) 0 10px;
+  background:linear-gradient(180deg,rgba(11,15,20,.96) 65%,rgba(11,15,20,0));
+  backdrop-filter:blur(14px);
+}
+.hud-row{display:flex;gap:8px;align-items:center}
+.chip{
+  display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);font-weight:650;font-size:14px;
+  font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.chip b{font-size:15px;font-weight:800}
+.chip.sal{color:var(--em);border-color:rgba(34,211,154,.3);background:rgba(34,211,154,.09)}
+.chip.xp{color:var(--gold);border-color:rgba(245,200,75,.28);background:rgba(245,200,75,.08)}
+.chip.fire{color:#ff9c5a;border-color:rgba(255,156,90,.26);background:rgba(255,156,90,.08)}
+.chip.ghost{color:var(--tx2);margin-left:auto}
+.chip.tap:active{transform:scale(.95)}
+
+/* ---------- карта ---------- */
+.hero{padding:14px 0 6px}
+.hero h1{margin:0 0 4px;font-size:25px;line-height:1.15;letter-spacing:-.5px;font-weight:850}
+.hero p{margin:0;color:var(--tx2);font-size:14.5px}
+.rankbar{margin:14px 0 4px;padding:13px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.rankbar .t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.rankbar .t span{font-size:13px;color:var(--tx2)}
+.rankbar .t b{font-size:15px;font-weight:800}
+.bar{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--em2),var(--em));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+.path{position:relative;padding:22px 0 30px}
+.path svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.node{position:relative;z-index:1;display:flex;align-items:center;gap:13px;margin:0 0 15px;width:100%;text-align:left}
+.node:nth-child(odd){padding-left:4px}
+.node:nth-child(even){padding-left:52px}
+.disc{
+  flex:0 0 60px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
+  font-size:25px;position:relative;transition:transform .16s,box-shadow .25s;
+  background:var(--card2);border:1px solid var(--line2);
+}
+.node:active .disc{transform:scale(.93)}
+.node.done .disc{background:linear-gradient(145deg,#1d9d78,#22d39a);border-color:transparent;box-shadow:0 7px 22px rgba(34,211,154,.33)}
+.node.now .disc{background:linear-gradient(145deg,#2b3a4f,#3a5170);border-color:rgba(74,168,255,.55);box-shadow:0 0 0 4px rgba(74,168,255,.14),0 8px 24px rgba(74,168,255,.22);animation:pulse 2.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(74,168,255,.14),0 8px 24px rgba(74,168,255,.2)}50%{box-shadow:0 0 0 10px rgba(74,168,255,.05),0 8px 28px rgba(74,168,255,.3)}}
+.node.lock .disc{opacity:.42;filter:grayscale(.7)}
+.node.boss .disc{font-size:27px;background:linear-gradient(145deg,#42203a,#6b2b4d);border-color:rgba(255,90,106,.5)}
+.node.boss.done .disc{background:linear-gradient(145deg,#8a5a16,#f5c84b);border-color:transparent;box-shadow:0 7px 22px rgba(245,200,75,.3)}
+.disc .mark{position:absolute;right:-3px;bottom:-3px;width:23px;height:23px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;border:1px solid var(--line)}
+.nmeta{min-width:0;flex:1}
+.nmeta .k{font-size:11.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--tx2);font-weight:750}
+.node.boss .nmeta .k{color:#ff8fa0}
+.nmeta .n{font-size:16.5px;font-weight:750;margin:1px 0 3px;letter-spacing:-.2px}
+.nmeta .s{font-size:13px;color:var(--tx2)}
+.node.lock .nmeta{opacity:.5}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots i{width:16px;height:4px;border-radius:9px;background:rgba(255,255,255,.12)}
+.dots i.f{background:var(--em)}
+
+/* ---------- кнопки ---------- */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:16px;border-radius:17px;font-weight:800;font-size:16.5px;letter-spacing:-.2px;
+  background:var(--card2);border:1px solid var(--line2);transition:transform .12s,opacity .2s;
+}
+.btn:active{transform:scale(.975)}
+.btn.main{background:linear-gradient(135deg,var(--em2),var(--em));border-color:transparent;color:#04170f;box-shadow:0 9px 26px rgba(34,211,154,.28)}
+.btn.gold{background:linear-gradient(135deg,#c89520,var(--gold));border-color:transparent;color:#2a1c00;box-shadow:0 9px 26px rgba(245,200,75,.25)}
+.btn.red{background:linear-gradient(135deg,#c0394a,var(--red));border-color:transparent;color:#fff}
+.btn.sm{padding:12px;font-size:15px;border-radius:14px}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+/* ---------- урок ---------- */
+.lesson-top{position:sticky;top:0;z-index:30;padding:calc(var(--safe-top) + 10px) 16px 12px;background:rgba(11,15,20,.95);backdrop-filter:blur(14px)}
+.lesson-top .r{display:flex;align-items:center;gap:11px}
+.x{flex:0 0 34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:17px;color:var(--tx2)}
+.x:active{transform:scale(.9)}
+.hearts{display:flex;gap:3px;font-size:15px;flex:0 0 auto}
+.hearts span{transition:transform .3s,opacity .3s}
+.hearts span.off{opacity:.2;transform:scale(.8)}
+.qbody{flex:1;padding:6px 16px 190px;max-width:560px;margin:0 auto;width:100%}
+.tagrow{display:flex;gap:6px;align-items:center;margin:4px 0 12px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:750;letter-spacing:.7px;text-transform:uppercase;padding:5px 9px;border-radius:9px;background:rgba(74,168,255,.12);color:#8cc8ff;border:1px solid rgba(74,168,255,.2)}
+.tag.m{background:rgba(155,123,255,.12);color:#c0aaff;border-color:rgba(155,123,255,.2)}
+.qtext{font-size:21px;line-height:1.3;font-weight:750;letter-spacing:-.4px;margin:0 0 7px}
+.qhint{font-size:14px;color:var(--tx2);margin:0 0 16px}
+.msgbox{
+  background:linear-gradient(135deg,#1c2a3a,#16202c);border:1px solid var(--line);border-radius:17px;
+  padding:14px;margin:0 0 16px;font-size:15px;line-height:1.5;white-space:pre-wrap;position:relative
+}
+.msgbox .who{font-size:12px;color:var(--tx2);font-weight:700;margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.opt{
+  display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;padding:14px;
+  border-radius:15px;background:var(--card);border:1.5px solid var(--line);margin-bottom:9px;
+  transition:transform .12s,border-color .18s,background .18s;font-size:15.5px;line-height:1.35
+}
+.opt:active{transform:scale(.985)}
+.opt .ltr{flex:0 0 25px;height:25px;border-radius:8px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--tx2);margin-top:1px}
+.opt.sel{border-color:var(--blue);background:rgba(74,168,255,.1)}
+.opt.sel .ltr{background:var(--blue);color:#04121f}
+.opt.ok{border-color:var(--em);background:var(--ok)}
+.opt.ok .ltr{background:var(--em);color:#04170f}
+.opt.bad{border-color:var(--red);background:var(--bad)}
+.opt.bad .ltr{background:var(--red);color:#fff}
+.opt.dim{opacity:.45}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ch{padding:11px 13px;border-radius:13px;background:var(--card);border:1.5px solid var(--line);font-size:14.5px;font-weight:600;transition:transform .12s,opacity .2s}
+.ch:active{transform:scale(.94)}
+.ch.used{opacity:.22;pointer-events:none}
+.slots{min-height:60px;border:1.5px dashed var(--line2);border-radius:15px;padding:9px;margin-bottom:14px;display:flex;flex-direction:column;gap:7px}
+.slots .empty{color:var(--tx2);font-size:13.5px;text-align:center;padding:14px 0}
+.slot{display:flex;gap:9px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14.5px;animation:pop .2s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.slot .num{flex:0 0 21px;height:21px;border-radius:7px;background:var(--blue);color:#04121f;display:grid;place-items:center;font-size:11.5px;font-weight:850}
+.slot.ok .num{background:var(--em);color:#04170f}
+.slot.bad .num{background:var(--red);color:#fff}
+.slot .rm{margin-left:auto;color:var(--tx2);font-size:15px;padding:0 3px}
+
+.spotwrap{background:linear-gradient(135deg,#1c2a3a,#16202c);border:1px solid var(--line);border-radius:17px;padding:14px;margin-bottom:16px;font-size:15.5px;line-height:1.75}
+.sp{border-bottom:2px dashed rgba(255,255,255,.26);padding:2px 3px;border-radius:5px;transition:background .18s,border-color .18s}
+.sp.sel{background:rgba(74,168,255,.2);border-color:var(--blue)}
+.sp.ok{background:var(--ok);border-color:var(--em);border-bottom-style:solid}
+.sp.bad{background:var(--bad);border-color:var(--red);border-bottom-style:solid}
+
+.numin{
+  width:100%;padding:17px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);
+  color:var(--tx);font-size:26px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;
+  letter-spacing:.5px;margin-bottom:8px;outline:none
+}
+.numin:focus{border-color:var(--blue)}
+.numin.ok{border-color:var(--em);background:var(--ok)}
+.numin.bad{border-color:var(--red);background:var(--bad)}
+.unit{text-align:center;color:var(--tx2);font-size:13.5px;margin-bottom:14px}
+
+/* ---------- нижняя плашка ---------- */
+.foot{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;padding:14px 16px calc(var(--safe-bot) + 14px);
+  background:linear-gradient(180deg,rgba(11,15,20,0),rgba(11,15,20,.97) 32%);
+}
+.foot .in{max-width:560px;margin:0 auto}
+.verdict{border-radius:17px;padding:13px 15px;margin-bottom:11px;animation:up .26s cubic-bezier(.2,.9,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.verdict.good{background:var(--ok);border:1px solid rgba(34,211,154,.34)}
+.verdict.bad{background:var(--bad);border:1px solid rgba(255,90,106,.34)}
+.verdict .h{display:flex;align-items:center;gap:8px;font-weight:850;font-size:16px;margin-bottom:5px}
+.verdict.good .h{color:var(--em)}
+.verdict.bad .h{color:var(--red)}
+.verdict .d{font-size:14.5px;line-height:1.45;color:#dbe6f2}
+.verdict .src{margin-top:7px;font-size:12.5px;color:var(--tx2)}
+.money{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:9px;font-size:13px;font-weight:800;margin-top:8px;font-variant-numeric:tabular-nums}
+.money.plus{background:rgba(34,211,154,.16);color:var(--em)}
+.money.minus{background:rgba(255,90,106,.16);color:var(--red)}
+
+/* ---------- босс ---------- */
+.shiftbar{display:flex;gap:7px;align-items:center;padding:9px 16px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:13px;color:var(--tx2);position:sticky;top:0;z-index:25}
+.shiftbar .clock{font-weight:850;color:var(--tx);font-variant-numeric:tabular-nums;font-size:15px}
+.chat{flex:1;padding:14px 16px 200px;max-width:560px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:10px}
+.bub{max-width:85%;padding:11px 14px;border-radius:17px;font-size:15px;line-height:1.45;white-space:pre-wrap;animation:bub .26s cubic-bezier(.2,.9,.2,1) both}
+@keyframes bub{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.bub .nm{font-size:11.5px;font-weight:800;letter-spacing:.4px;opacity:.75;margin-bottom:3px;text-transform:uppercase}
+.bub.in{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,#1d6e55,#249e78);border-bottom-right-radius:6px;color:#eafff7}
+.bub.sys{align-self:center;max-width:95%;background:rgba(155,123,255,.1);border:1px solid rgba(155,123,255,.26);color:#cfc0ff;font-size:13.5px;text-align:center;border-radius:13px}
+.bub.alert{align-self:center;max-width:95%;background:var(--bad);border:1px solid rgba(255,90,106,.32);color:#ffd2d7;font-size:13.5px;border-radius:13px}
+.bub.courier{background:rgba(74,168,255,.1);border-color:rgba(74,168,255,.26)}
+.bub.money{background:rgba(245,200,75,.1);border-color:rgba(245,200,75,.26)}
+.typing{align-self:flex-start;display:flex;gap:4px;padding:13px 15px;background:var(--card2);border-radius:17px;border:1px solid var(--line)}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--tx2);animation:ty 1.3s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes ty{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+
+/* ---------- итоги ---------- */
+.done-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px 16px 150px;text-align:center}
+.medal{font-size:76px;margin-bottom:14px;animation:drop .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{from{opacity:0;transform:scale(.3) rotate(-25deg)}to{opacity:1;transform:none}}
+.done-wrap h2{margin:0 0 7px;font-size:27px;font-weight:850;letter-spacing:-.6px}
+.done-wrap .sub{color:var(--tx2);font-size:15px;max-width:330px;margin:0 0 22px}
+.stats{display:flex;gap:9px;width:100%;max-width:400px;margin-bottom:20px}
+.stat{flex:1;padding:14px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat span{font-size:11.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.stat.em b{color:var(--em)}.stat.gold b{color:var(--gold)}.stat.red b{color:var(--red)}
+
+/* ---------- списки / разбор ---------- */
+.sect{margin:20px 0 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--tx2);font-weight:800}
+.item{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:9px;text-align:left;width:100%}
+.item .ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:19px}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:15.5px;font-weight:750;margin-bottom:2px}
+.item .tx span{font-size:13px;color:var(--tx2)}
+.item .go{color:var(--tx2);font-size:19px}
+.item.hot{border-color:rgba(255,90,106,.3);background:rgba(255,90,106,.06)}
+.item.hot .ic{background:rgba(255,90,106,.14)}
+.pen{display:flex;justify-content:space-between;padding:11px 13px;border-radius:13px;background:var(--card);border:1px solid var(--line);margin-bottom:7px;font-size:14px}
+.pen code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--red);background:rgba(255,90,106,.1);padding:2px 6px;border-radius:6px;font-weight:700}
+.pen b{font-variant-numeric:tabular-nums;color:var(--red)}
+.empty-st{text-align:center;padding:40px 20px;color:var(--tx2)}
+.empty-st .e{font-size:48px;margin-bottom:12px;opacity:.6}
+
+.toast{
+  position:fixed;left:50%;top:calc(var(--safe-top) + 58px);transform:translateX(-50%);z-index:80;
+  padding:11px 17px;border-radius:14px;background:rgba(25,34,46,.97);border:1px solid var(--line2);
+  font-size:14px;font-weight:700;box-shadow:0 10px 32px rgba(0,0,0,.45);animation:tst .3s ease both;
+  max-width:90vw;text-align:center;backdrop-filter:blur(10px)
+}
+@keyframes tst{from{opacity:0;transform:translateX(-50%) translateY(-12px)}to{opacity:1;transform:translateX(-50%)}}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.conf i{position:absolute;width:9px;height:9px;border-radius:2px;animation:cf 1.9s ease-in forwards}
+@keyframes cf{0%{transform:translateY(-12vh) rotate(0);opacity:1}100%{transform:translateY(108vh) rotate(680deg);opacity:0}}
+.sh{animation:sh .35s}
+@keyframes sh{0%,100%{transform:translateX(0)}22%{transform:translateX(-7px)}44%{transform:translateX(7px)}66%{transform:translateX(-4px)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ====== КАРТА ====== -->
+  <section id="scMap" class="screen on">
+    <div class="hud">
+      <div class="wrap hud-row">
+        <div class="chip sal">💵 <b id="hSal">0</b> USDT</div>
+        <div class="chip xp">⭐ <b id="hXp">0</b></div>
+        <div class="chip fire">🔥 <b id="hStreak">0</b></div>
+        <button class="chip ghost tap" onclick="go('scMe')">☰</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="hero">
+        <h1 id="mapHi">Смена начинается</h1>
+        <p id="mapSub">14 островов, 3 боя. Выходишь на смену — уже всё умеешь.</p>
+      </div>
+      <div class="rankbar">
+        <div class="t"><span id="rankName">Стажёр · день 1</span><b id="rankPct">0%</b></div>
+        <div class="bar"><i id="rankBar" style="width:0%"></i></div>
+      </div>
+      <div id="debtBox" class="hide" style="margin-top:12px">
+        <button class="item hot" onclick="startDebt()">
+          <div class="ic">🩹</div>
+          <div class="tx"><b>Разбор ошибок</b><span id="debtN">0 вопросов ждут повтора</span></div>
+          <div class="go">→</div>
+        </button>
+      </div>
+      <div class="path" id="path"><svg id="pathSvg" preserveAspectRatio="none"></svg></div>
+    </div>
+  </section>
+
+  <!-- ====== УРОК ====== -->
+  <section id="scLesson" class="screen">
+    <div class="lesson-top">
+      <div class="r">
+        <button class="x" onclick="quitLesson()">✕</button>
+        <div class="bar" style="flex:1"><i id="lsBar" style="width:0%"></i></div>
+        <div class="hearts" id="lsHearts"></div>
+      </div>
+    </div>
+    <div class="qbody" id="qbody"></div>
+    <div class="foot"><div class="in" id="lsFoot"></div></div>
+  </section>
+
+  <!-- ====== БОСС ====== -->
+  <section id="scBoss" class="screen">
+    <div class="lesson-top">
+      <div class="r">
+        <button class="x" onclick="quitLesson()">✕</button>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:800;letter-spacing:-.2px" id="bossName">Смена</div>
+          <div style="font-size:12px;color:var(--tx2)" id="bossSub">бой</div>
+        </div>
+        <div class="chip sal" style="font-size:13px">💵 <b id="bossSal">0</b></div>
+      </div>
+    </div>
+    <div class="shiftbar">🕒 <span class="clock" id="bossClock">10:00</span> · <span id="bossCity">Дананг</span></div>
+    <div class="chat" id="chat"></div>
+    <div class="foot"><div class="in" id="bossFoot"></div></div>
+  </section>
+
+  <!-- ====== ИТОГИ ====== -->
+  <section id="scDone" class="screen">
+    <div class="done-wrap">
+      <div class="medal" id="dnIcon">🏅</div>
+      <h2 id="dnTitle">Готово</h2>
+      <p class="sub" id="dnSub"></p>
+      <div class="stats">
+        <div class="stat em"><b id="dnSal">+0</b><span>USDT</span></div>
+        <div class="stat gold"><b id="dnXp">+0</b><span>XP</span></div>
+        <div class="stat red"><b id="dnErr">0</b><span>ошибок</span></div>
+      </div>
+      <div id="dnPens" style="width:100%;max-width:400px"></div>
+    </div>
+    <div class="foot"><div class="in">
+      <button class="btn main" id="dnBtn" onclick="go('scMap')">На карту</button>
+    </div></div>
+  </section>
+
+  <!-- ====== ПРОФИЛЬ ====== -->
+  <section id="scMe" class="screen">
+    <div class="lesson-top"><div class="r">
+      <button class="x" onclick="go('scMap')">✕</button>
+      <div style="flex:1;font-size:17px;font-weight:800">Личное дело</div>
+    </div></div>
+    <div class="wrap" style="padding-bottom:40px">
+      <div class="stats" style="margin:8px 0 4px">
+        <div class="stat em"><b id="meSal">0</b><span>USDT ЗП</span></div>
+        <div class="stat gold"><b id="meXp">0</b><span>XP</span></div>
+        <div class="stat"><b id="meDone">0/17</b><span>этапов</span></div>
+      </div>
+      <div class="sect">Готовность по модулям</div>
+      <div id="meBars"></div>
+      <div class="sect">Штрафы за стажировку</div>
+      <div id="mePens"></div>
+      <div class="sect">Прогресс</div>
+      <button class="item" onclick="exportProgress()">
+        <div class="ic">📤</div><div class="tx"><b>Отчёт наставнику</b><span>скопировать сводку в буфер</span></div><div class="go">→</div>
+      </button>
+      <button class="item" onclick="resetAll()">
+        <div class="ic">♻️</div><div class="tx"><b>Начать стажировку заново</b><span>обнулить прогресс</span></div><div class="go">→</div>
+      </button>
+      <p style="color:var(--tx3);font-size:12px;text-align:center;margin:24px 0 0" id="meVer"></p>
+    </div>
+  </section>
+
+</div>
+<script>
+/* ===== КОНТЕНТ: острова 1–7 ===== */
+var ISLANDS = [
+{id:1,icon:'🧭',name:'Компания и роли',sub:'кто за что отвечает',lessons:[
+ {t:'Границы роли',q:[
+  {t:'choice',q:'Кто подтверждает курьеру, что рубли клиента пришли?',opts:['Оператор — пишет «оплата получена»','Меняла — словом «пришло» в чате с менялами','Казначей в чате «Казначей»','Сам клиент присылает чек курьеру'],ok:1,why:'По рублям команда на выдачу — только «пришло» от менялы в общем чате. Оператор не передаёт подтверждение и ничего не пересылает.',src:'Рабочая инструкция 8.1',pen:{code:'ПРЦ-03',sum:20}},
+  {t:'choice',q:'Клиент перевёл USDT на наш кошелёк. Кто скажет курьеру, что можно выдавать?',opts:['Казначей в общем чате','Меняла','Оператор','Владелец лично'],ok:0,why:'По нашим кошелькам и счетам поступление подтверждает казначей — с 07.12 это его работа, раньше была владельца.',src:'Рабочая инструкция 8.1, 9.1',pen:{code:'ПРЦ-03',sum:20}},
+  {t:'multi',q:'Что оператор НЕ делает никогда? Отметь всё.',opts:['Переводит крипту клиенту','Закрывает кассу в конце своей смены','Выводит донги','Работает с онлайн-кассой','Ведёт курьера'],ok:[0,2,3],why:'Переводы, вывод и онлайн-касса — казначей. А кассу в конце смены закрываешь именно ты, если в этот день работала, и курьера ведёшь ты.',src:'Рабочая инструкция 1, 12'},
+  {t:'choice',q:'Зачем кассу закрывает оператор, а не владельцы?',opts:['Владельцам некогда','Кто сам закрывает — видит свои ошибки и знает, куда смотреть','Так дешевле','Чтобы оператор знал доходы компании'],ok:1,why:'Кто не закрывает — повторяет одни и те же ошибки, а закрытие у владельцев превращается в поиск перебором.',src:'Обучение, модуль 1'},
+  {t:'choice',q:'Клиент спрашивает: «А вы оператор или менеджер?»',opts:['«Оператор, веду ваш обмен»','«Менеджер, веду ваш обмен»','«Я владелец сервиса»','«Я казначей»'],ok:1,why:'Наружу роль всегда называется «менеджер». «Оператор» живёт только во внутренних чатах, документах и интерфейсах.',src:'ДИ 1.5'}]},
+ {t:'Кто есть кто',q:[
+  {t:'choice',q:'Кто выдаёт наши реквизиты — USDT-кошельки и вьетнамские счета?',opts:['Лежат в памятке у оператора','Казначей — под каждый обмен отдельно','Курьер','Берём из прошлой переписки'],ok:1,why:'Памятку убрали. Казначей выдаёт реквизиты перед каждым обменом, под конкретный обмен. Из памяти и старой переписки — никогда.',src:'Рабочая инструкция 9.1',pen:{code:'ПРЦ-04',sum:50}},
+  {t:'choice',q:'Откуда берутся рублёвые реквизиты для клиента?',opts:['Из памятки','Своя карта оператора','От менял, под каждый обмен индивидуально','От казначея'],ok:2,why:'Менялы выдают рублёвые реквизиты под каждый обмен, они всегда разные. Единственный источник — чат с менялами, нигде не сохраняем и не переиспользуем.',src:'Рабочая инструкция 9.1',pen:{code:'ПРЦ-04',sum:50}},
+  {t:'choice',q:'В Нячанге обмен возит...',opts:['Наш курьер из Дананга','Партнёрский курьер, не наш','Казначей','Сам клиент приезжает'],ok:1,why:'В Нячанге катается партнёрский курьер. Но клиента до конца обмена ведёшь ты и партнёру его не передаёшь.',src:'Рабочая инструкция 11'},
+  {t:'order',q:'Расставь, через кого проходят деньги в обычном обмене рубли → донги',items:['Клиент переводит рубли менялам','Меняла пишет «пришло»','Курьер выдаёт донги из своей кассы','Оператор вносит операцию в калькулятор'],why:'Деньги клиента идут менялам, а донги клиент получает из кассы курьера — это два разных потока, которые сходятся только на подтверждении.',src:'Рабочая инструкция 8.2'}]}
+]},
+
+{id:2,icon:'💬',name:'Рабочее место',sub:'чаты, режим, скорость',lessons:[
+ {t:'Куда что писать',q:[
+  {t:'choice',q:'Курьерская заявка по Данангу уходит в...',opts:['«Онлайн-заявки»','«Заявки Дананг»','«Физ Касса Дананг»','«Рабочая группа»'],ok:1,why:'Курьерские заявки — в «Заявки [город]». «Онлайн-заявки» — для онлайна и банкомата всех городов.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Онлайн-заявка от клиента из Нячанга уходит в...',opts:['«Заявки Нячанг»','«Партнёрская доставка Нячанг»','«Онлайн-заявки»','«Казначей»'],ok:2,why:'Онлайн и банкомат — всегда «Онлайн-заявки», независимо от города. Так заявка попадает к казначею.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Где смотреть движения онлайн-кассы — USDT, BIDV, Райф?',opts:['«Онлайн касса»','«Физ Касса Дананг»','«Казначей»','В калькуляторе'],ok:0,why:'«Онлайн касса» — фиксация движений онлайн-кассы. Физическая касса курьера — в «Физ Касса Дананг».',src:'Обучение, модуль 2'},
+  {t:'choice',q:'Нужно попросить казначея перевести клиенту USDT. Куда писать?',opts:['В личку казначею','В чат «Казначей»','В «Рабочая группа»','В «Опера»'],ok:1,why:'Все просьбы о переводах и запросы подтверждений — в общий чат «Казначей». В личку не пишем.',src:'Обучение, модуль 2'},
+  {t:'choice',q:'Клиент требует особые условия и скидку. Куда это несёшь?',opts:['Решаю сам, клиент важнее','В «Оператор Вьетнам Изнутри» владельцам','В «Рабочая группа»','Отказываю и закрываю диалог'],ok:1,why:'Любые особые условия и конфликты — сразу в рабочий чат операторов и владельцев. Сам не решаешь, но и клиента не теряешь.',src:'Обучение, модуль 4'}]},
+ {t:'Режим и связь',q:[
+  {t:'num',q:'Сколько минут у тебя на первый ответ новому клиенту?',unit:'минут',ok:1,why:'Новым — до 1 минуты, действующим — до 3. Первое сообщение решает, останется клиент или уйдёт к соседям.',src:'Рабочая инструкция 2'},
+  {t:'choice',q:'Рабочее время оператора по Вьетнаму',opts:['09:30–21:30','10:00–22:00','11:00–23:00','круглосуточно по сменам'],ok:1,why:'10:00–22:00. Раньше начать можно по личной инициативе, позже — нет, доставки после 22:00 мы не делаем.',src:'ДИ 7.1'},
+  {t:'choice',q:'Надо отойти на 15 минут. Что делаешь?',opts:['Просто ухожу, вернусь и отвечу','Предупреждаю команду и жду, что работу подхватили','Пишу клиентам «буду позже»','Ставлю автоответ'],ok:1,why:'Молчаливый уход со связи — нарушение ДИС-05: три замечания, дальше штраф. Клиент не должен остаться без ответа.',src:'Рабочая инструкция 2',pen:{code:'ДИС-05',sum:15}},
+  {t:'choice',q:'Первое, что делаешь в начале рабочего дня',opts:['Пишу всем клиентам «доброе утро»','Включаю уведомления в папке рабочих чатов','Проверяю баланс кассы','Звоню курьеру'],ok:1,why:'В выходные уведомления в папке выключены — отдыхаешь. Перед сменой включить обратно: это первое действие рабочего дня.',src:'Рабочая инструкция 3'},
+  {t:'choice',q:'Руководитель написал в рабочий день. Когда реагируешь?',opts:['Когда освобожусь, можно и завтра','По факту прочтения — ответом или реакцией','Только если там вопрос','В конце смены одним сообщением'],ok:1,why:'Тишина читается как «проигнорировала». ДИС-03: три замечания, дальше выговор, три выговора — увольнение.',src:'Рабочая инструкция 3',pen:{code:'ДИС-03',sum:0}}]}
+]},
+
+{id:3,icon:'💱',name:'Что мы меняем',sub:'направления, купюры, минимумы',lessons:[
+ {t:'Направления и купюры',q:[
+  {t:'choice',q:'Клиент принёс наличные 50 USD. Что говоришь?',opts:['Принимаем, считаю','Не принимаем: только чистые 100 USD нового образца','Принимаем, но по курсу хуже','Надо спросить казначея'],ok:1,why:'Наличные USD — только чистые 100 USD нового образца, синие. Потёртые, с метками и мелкий номинал не берём.',src:'Рабочая инструкция 8.4'},
+  {t:'choice',q:'Клиент везёт 120 000 наличных рублей, из них 5 000 старого образца. Когда это надо выяснить?',opts:['Когда курьер приедет и увидит','До обмена, при расчёте','Вечером при закрытии кассы','Это неважно, курс один'],ok:1,why:'Образец рублёвых купюр озвучиваешь до обмена: видов несколько, и у партнёра на каждый свой курс. Реальный случай 01.12 — выяснили на месте, и расчёт поехал.',src:'Рабочая инструкция 8.4',pen:{code:'ДЕН-01',sum:0}},
+  {t:'choice',q:'Какие евро принимаем?',opts:['Любые','Только 500','Чистые 50, 100, 200 нового образца','Евро не принимаем'],ok:2,why:'EUR — чистые 50, 100 и 200 нового образца.',src:'Рабочая инструкция 8.4'},
+  {t:'choice',q:'Клиент просит оформить e-visa',opts:['Оформляем, 4–7 дней','Визы не оформляем','Только через партнёра','Оформляем за доплату'],ok:1,why:'Визы не оформляем. Оплата вьетнамских счетов по QR и зарубежных сервисов — это не отдельная услуга, а тот же онлайн-обмен.',src:'Рабочая инструкция 6'},
+  {t:'num',q:'С какой суммы в рублях клиент получает повышенный курс?',unit:'рублей',ok:40000,why:'От 40 000 ₽ или 800 USD. Повышенного курса за первый обмен у нас нет — это частая путаница.',src:'Рабочая инструкция 6'}]},
+ {t:'Доставка и минимумы',q:[
+  {t:'choice',q:'Клиент меняет 15 000 ₽ безналом и хочет доставку наличных',opts:['Доставка бесплатная','Доставка 100 000 ₫, вычитается из суммы','Доставку не делаем до 20 000 ₽','Только самовывоз'],ok:1,why:'10 000–20 000 ₽ — доставка 100 000 ₫ и вычитается из суммы выдачи. От 20 000 ₽ — бесплатно.',src:'Обучение, модуль 3'},
+  {t:'choice',q:'Клиент меняет 400 USDT',opts:['Доставка бесплатно','Доставка 100 000 ₫','Не меняем такую сумму','Только через банкомат'],ok:1,why:'USDT и наличные USD: 300–500 — доставка платная, от 500 — бесплатно.',src:'Обучение, модуль 3'},
+  {t:'choice',q:'21:00, клиент хочет доставку на пляж',opts:['Везём, клиент ждёт','Доставка только в людные светлые места, центр — предлагаю альтернативу','Везём, но с доплатой','Отказываю и закрываю диалог'],ok:1,why:'С 17:00 до 22:00 — только людные светлые места, центр. Пляжи, барная улица, горы, трущобы, обочины трассы — нет. Но клиента не бросаем: предлагаем точку, самовывоз или онлайн.',src:'Обучение, модуль 3'},
+  {t:'choice',q:'Клиент просит доставку в Хойан',opts:['Везём как обычно','Только по согласованию с руководителем','Не везём никогда','Везём за 100 000 ₫'],ok:1,why:'Хойан и дальние локации — отдельно и только через руководителя.',src:'Обучение, модуль 3'},
+  {t:'choice',q:'Клиент хочет приехать сам. Что спрашиваешь у курьера?',opts:['Ничего, пусть едет в офис','Точку и сколько он там пробудет','Только адрес','Его номер телефона'],ok:1,why:'Офиса нет. Самовывоз: спроси у курьера точку и сколько он там пробудет — от 20–30 минут есть смысл звать клиента.',src:'Обучение, модуль 3'}]}
+]},
+
+{id:4,icon:'🤝',name:'Общение с клиентом',sub:'тон, обещания, шаблоны',lessons:[
+ {t:'Что можно обещать',q:[
+  {t:'choice',q:'Курьер на другом обмене. Что пишешь клиенту?',msg:'Здравствуйте! А через сколько курьер приедет?',who:'Клиент',opts:['«Будет через 10 минут»','«Курьер на другом обмене, освободится примерно через 10–20 минут, может дольше»','«Скоро»','«Не знаю, ждите»'],ok:1,why:'Обещаем только то, в чём уверены. Точное время, которое мы не контролируем, превращается в недовольство и плохой отзыв.',src:'Обучение, модуль 4'},
+  {t:'choice',q:'Клиент получил расчёт и пропал. Твои действия?',opts:['Жду, напишет сам','Выясняю, что не подошло: курс или ситуация','Отправляю ещё раз курс','Удаляю чат'],ok:1,why:'Никого не бросаем. Любой, кто написал, уже заинтересован. Под адекватного клиента можно подстроиться — но только зная причину.',src:'Рабочая инструкция 4.1'},
+  {t:'choice',q:'Клиент требует бесплатную доставку на все обмены навсегда, иначе уйдёт',opts:['Соглашаюсь, клиент крупный','Отказываю','Несу владельцам, клиенту — что уточню условия','Предлагаю скидку поменьше'],ok:2,why:'Особые условия — только владельцы. Реальный случай 01.12. Сам не решаешь, но и «нет» в лицо не говоришь: берёшь паузу и уточняешь.',src:'Обучение, модуль 4'},
+  {t:'choice',q:'Клиент пишет, что мы ошиблись в расчёте. Ошибка ещё не разобрана',opts:['Извиняюсь и признаю ошибку','Спорю','Не признаю ошибку до разбора, обещаю разобраться и несу руководителям','Игнорирую'],ok:2,why:'Не извиняемся и не признаём ошибку, пока владельцы не разобрались в ситуации. Но молчать тоже нельзя — говоришь, что разбираетесь.',src:'Обучение, модуль 4'},
+  {t:'choice',q:'Курьер выехал, клиент пропал и не отвечает',opts:['Курьер ждёт, пока клиент объявится','Ждём 10 минут — уезжаем','Уезжаем сразу','Звоним владельцам'],ok:1,why:'Ждём 10 минут и уезжаем. Объявился снова — доставка +100 000 ₫ при любом обмене либо самовывоз.',src:'Обучение, модуль 4'}]},
+ {t:'Шаблоны и акции',q:[
+  {t:'choice',q:'Новый клиент: «Какой курс?»',msg:'Привет! Какой у вас курс?',who:'Клиент',opts:['Отправляю весь прайс по всем валютам','Уточняю валюту, потом присылаю пост с курсом и шаблон акции','Называю курс рублей','Спрашиваю сумму'],ok:1,why:'Сначала уточняем валюту. Рубли безнал — пересылаем ежедневный пост с курсом, следом шаблон «Акция» — «Лучший курс», только Дананг.',src:'Обучение, модуль 4'},
+  {t:'choice',q:'«У соседей курс выше на 2 пункта»',opts:['Отказываю','Даю свой курс выше','Ответом на сообщение с акцией: подходит под условия — +1 пункт к их предложению','Прошу скриншот и жду владельцев'],ok:2,why:'Акция «Лучший курс»: если обменник подходит под условия — делаем +1 пункт к их предложению. Отвечаешь именно на сообщение с акцией.',src:'Обучение, модуль 4'},
+  {t:'choice',q:'Клиент прислал скриншот «курса конкурента» из какого-то бота',opts:['Верю и перебиваю','Проверяю — скрин может быть фейком','Отказываю сразу','Пересылаю владельцам'],ok:1,why:'Реальный случай 05.12: скрин чужого бота оказался фейком. Проверяем, что это за обменник и подходит ли он под условия акции.',src:'Обучение, модуль 5'},
+  {t:'choice',q:'Клиент из Нячанга меняет первый раз. Что ему положено?',opts:['Повышенный курс','Приветственный бонус +77 777 ₫','Бесплатная доставка навсегда','Ничего дополнительного'],ok:1,why:'Приветственный бонус Нячанга +77 777 ₫ — только Нячанг, только первый обмен клиента. При физической выдаче округляем до 78 000 ₫.',src:'Рабочая инструкция 6'},
+  {t:'choice',q:'Обмен завершён. Что делаешь до того, как закрыть диалог?',opts:['Ничего, обмен закончен','Благодарю, присылаю шаблон «Отзыв» с условиями акции и приглашаю в группу','Прошу оставить отзыв в любом виде','Спрашиваю, когда следующий обмен'],ok:1,why:'После выдачи — акция за отзыв и приглашение в группу. Оставил отзыв — пишешь в профиль: закрепляем бонус +1 или +2 пункта к следующему расчёту.',src:'Рабочая инструкция 8.1, шаг 13'},
+  {t:'choice',q:'Клиент спрашивает про программу лояльности и накопительные бонусы',opts:['Рассказываю, как она устроена','Обещаю, что скоро будет','Говорю, что сейчас такой программы нет, и рассказываю про действующие акции','Передаю владельцам'],ok:2,why:'Программы лояльности пока нет — не обещаем. Обещанное и не сделанное хуже, чем прямое «сейчас нет».',src:'Обучение, модуль 4'}]}
+]},
+
+{id:5,icon:'🛡️',name:'Проверка и скам',sub:'LOLS, верификация, чужие карты',lessons:[
+ {t:'LOLS до реквизитов',q:[
+  {t:'choice',q:'На каком шаге смотришь сводку LOLS?',opts:['После выдачи','До того, как дать реквизиты','Только если клиент подозрительный','Вечером при закрытии'],ok:1,why:'LOLS — все клиенты без исключения и всегда до реквизитов. Не посмотрела и клиент оказался скамером — материальная ответственность на тебе.',src:'Рабочая инструкция 5.1',pen:{code:'ПРЦ-01',sum:15}},
+  {t:'multi',q:'LOLS чистый. Что всё равно отправляет клиента на верификацию? Отметь всё.',opts:['Аккаунт создан меньше 3 месяцев назад','Есть юзернейм и общие группы','10+ имён, имена скакали','Юзернейм — случайный набор букв и цифр','Одна фотография, добавленная недавно','Есть истории и несколько фото разных лет'],ok:[0,2,3,4],why:'Чистый LOLS не значит «не мошенник». Юзернейм, общие группы, истории, фото разных лет — наоборот признаки живого аккаунта.',src:'Обучение, модуль 5'},
+  {t:'choice',q:'Клиент отказался от верификации',opts:['Проводим обмен, он же настаивает','Обмен не проводим, вежливо и без споров','Проводим на маленькую сумму','Спрашиваем владельцев'],ok:1,why:'Отказ от верификации — обмена нет. Вежливо, без споров.',src:'Рабочая инструкция 5.2',pen:{code:'ПРЦ-02',sum:0}},
+  {t:'num',q:'Сколько минут живёт кодовое слово для видеокружка?',unit:'минуты',ok:2,why:'Для видеокружка — 2 минуты, для фото — 1 минута, потому что через ИИ картинку можно сделать очень быстро. Слово придумываешь сам в моменте и отправляешь только после «готов».',src:'Рабочая инструкция 5.2'},
+  {t:'choice',q:'Где проходит верификация?',opts:['В обычном чате','В секретном чате Telegram с таймером','В группе операторов','По видеозвонку'],ok:1,why:'Только секретный чат с таймером самоуничтожения. Документы не сохраняешь и никуда не пересылаешь — и говоришь клиенту об этом прямо.',src:'Рабочая инструкция 5.2'}]},
+ {t:'Красные флаги',q:[
+  {t:'spot',q:'Найди в своём сообщении то, из-за чего можно потерять деньги',msg:[['Здравствуйте! Ваш расчёт: 60 000 ₽ → 17 160 000 ₫.\n',0],['Реквизиты для перевода: ',0],['[карта менялы]',0],['\nПереводите, и курьер сразу выезжает.\n',0],['Кстати, я ещё не смотрела LOLS — посмотрю, пока вы переводите',1]],why:'Реквизиты ушли до проверки LOLS. Это ПРЦ-01, а если клиент окажется скамером — ещё и материальная ответственность.',src:'Рабочая инструкция 5.1',pen:{code:'ПРЦ-01',sum:15}},
+  {t:'choice',q:'Клиент написал «300 USDT», получил расчёт, отправил 200 и отредактировал своё сообщение на «200»',opts:['Выдаю как по первому расчёту','Считаю по тому, что реально пришло, и пересчитываю','Отказываю в обмене','Выдаю среднее'],ok:1,why:'Реальный случай 04.12. Расчёт всегда ведём по тому, что реально пришло, а не по тому, что клиент написал или отредактировал.',src:'Обучение, модуль 5',pen:{code:'ДЕН-01',sum:0}},
+  {t:'choice',q:'Клиент: «Переведите мне на карту вашу, я вам потом отдам, так быстрее». Иначе уйдёт',opts:['Можно, если сумма маленькая','Нельзя никогда — это увольнение сразу','Можно с разрешения казначея','Можно, если потом внести в кассу'],ok:1,why:'Принимать деньги на свою карту нельзя даже «чтобы не потерять клиента». Подмена реквизитов на свои — увольнение сразу, без накопления замечаний.',src:'Обучение, модуль 5, 14'},
+  {t:'choice',q:'Обмен EUR → USDT, кошелёк клиента вызывает сомнения. Как проверить?',opts:['Никак, адрес есть адрес','По истории транзакций — Tronscan для TRC20','Спросить клиента','Отправить пробный 1 USDT'],ok:1,why:'Кошелёк проверяется по истории транзакций. Реальный случай 03.12: проверили — оказался скам.',src:'Обучение, модуль 5'},
+  {t:'choice',q:'Клиент написал не по заготовке из наших чатов. Что это значит?',opts:['Ничего','Повод в процессе согласования узнать, откуда он пришёл — мошенники часто пишут не по заготовкам','Сразу отказ','Сразу верификация'],ok:1,why:'Это и источник для калькулятора, и сигнал. От друга — бонус +1. Но сам по себе признак не приговор: смотрим в совокупности.',src:'Обучение, модуль 5'}]}
+]},
+
+{id:6,icon:'🧮',name:'Калькулятор',sub:'ступени, округления, факт',lessons:[
+ {t:'Как считаем',q:[
+  {t:'choice',q:'Клиент просит посчитать нестандартную сумму. Калькулятор под рукой',opts:['Прикину в голове, разница копеечная','Считаю только в калькуляторе','Считаю на телефоне и проверю в калькуляторе','Спрошу у курьера'],ok:1,why:'Считаем всё и только через калькулятор — он не ошибается, человек ошибается. Он же выдаёт номер операции.',src:'Рабочая инструкция 7',pen:{code:'ДЕН-01',sum:0}},
+  {t:'choice',q:'Клиент отправил 1999,99 USDT вместо 2000. Что произошло?',opts:['Ничего, сумма та же','Попал на ступень ниже — курс другой','Операция не проведётся','Курс стал лучше'],ok:1,why:'Сумма на границе ступени меняет курс. Реальный случай 05.12: разница вышла 100 000 ₫, выдали по курсу от 2000, потому что клиент лояльный — но решение такое принимают владельцы, не ты.',src:'Обучение, модуль 6'},
+  {t:'choice',q:'Курс на сегодня в разделе «Курсы» не сохранён. Калькулятор об этом...',opts:['Молчит','Пишет красным при расчёте','Блокирует расчёт','Берёт вчерашний молча'],ok:1,why:'Если курс на сегодня не обновлён, калькулятор предупреждает красным прямо при расчёте. Считать по вчерашнему курсу — прямой убыток.',src:'Обучение, модуль 6'},
+  {t:'choice',q:'Куда округляем при выдаче донгов?',opts:['В нашу сторону','В сторону клиента, не больше 10 000 ₫','Как удобнее курьеру','Не округляем вообще'],ok:1,why:'Округление в сторону клиента и не больше 10 000 ₫. В Нячанге округление дополнительно согласуем с партнёром.',src:'Обучение, модуль 6'},
+  {t:'choice',q:'Курьер выдал клиенту ровно столько, сколько посчитал калькулятор. Что делаешь в карточке операции?',opts:['Ничего, и так понятно','Отмечаю «Выдали как посчитано» — без фактической выдачи операция не перенесётся','Пишу сумму в комментарий','Переношу и правлю потом'],ok:1,why:'Фактическая выдача обязательна: либо «Выдали как посчитано», либо вписать настоящую сумму. Без этого операция не переносится в реестр.',src:'Обучение, модуль 6'}]},
+ {t:'Редкие расчёты',q:[
+  {t:'choice',q:'Клиент меняет 1500 USDT. Что делаешь до того, как назвать сумму?',opts:['Называю сумму, потом сообщаю владельцам','Согласовываю расчёт с владельцами','Прошу казначея проверить','Ничего особенного'],ok:1,why:'Все операции от 1000 USDT сначала обсуждаются с владельцами, начиная с расчёта. Сумму клиенту называешь только после подтверждения.',src:'Рабочая инструкция 13',pen:{code:'ДЕН-01',sum:0}},
+  {t:'choice',q:'Наличные старые доллары. Как считается?',opts:['По обычному курсу USD','Только по цене за сделку, всегда через партнёра','По курсу минус 2%','Не принимаем'],ok:1,why:'Старые доллары идут только по цене за сделку — сколько донгов за 1 старый доллар — и всегда через партнёра, в кассе не остаются.',src:'Обучение, модуль 6'},
+  {t:'choice',q:'Обмен в евро. Откуда берётся курс партнёра в расчёте?',opts:['Из раздела «Курсы»','Оператор вписывает в момент расчёта','Считает калькулятор сам','Присылает казначей'],ok:1,why:'По EUR и наличным рублям курс партнёра вписывается в момент расчёта. Если пары нет в разбивке — до теста спрашиваешь наставника.',src:'Обучение, модуль 6'},
+  {t:'choice',q:'Клиент меняет и рубли, и USDT в одну встречу',opts:['Две отдельные операции разными номерами','Кнопка «+ ещё валюта» в той же операции','Считаю отдельно, вношу одной суммой','Так нельзя'],ok:1,why:'Несколько валют в одной операции — «+ ещё валюта». Если это уже другой обмен — «Это другой обмен — записать».',src:'Калькулятор, боевая версия'},
+  {t:'num',q:'Сколько донгов максимум выдаёт банкомат BIDV за одну операцию? В миллионах',unit:'млн ₫',ok:30,why:'Не больше 30 000 000 ₫ за раз и кратно 10 тысячам. Больше — повтор операции кнопкой «Tiep tuc».',src:'Рабочая инструкция 8.6'}]}
+]},
+
+{id:7,icon:'📋',name:'Согласование заявки',sub:'шаблон, «Да, согласен», пересылка',lessons:[
+ {t:'Порядок согласования',q:[
+  {t:'order',q:'Расставь порядок согласования заявки',items:['Отправить клиенту условия по шаблону — без номера и юзернейма','Дождаться ответа «Да, согласен»','Переслать своё сообщение с условиями в канал','Шапка #номер @username отдельным сообщением'],why:'Условия попадают в канал только пересылкой своего сообщения. Шапка уходит отдельным сообщением — её при ошибке можно поправить, условия нельзя.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Что пересылаешь в канал: своё сообщение с условиями или ответ клиента «Да, согласен»?',opts:['Ответ клиента — это доказательство','Своё сообщение с условиями','И то и другое','Пишу условия в канале руками'],ok:1,why:'Пересылаешь своё сообщение. Пересланное нельзя отредактировать, поэтому в канале остаётся ровно то, с чем согласился клиент. В этом весь смысл.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Клиент после «Да, согласен» поменял время встречи',opts:['Пишу новое время в канал','Отправляю условия заново, жду новое «Да», пересылаю новые условия','Правлю шапку','Говорю курьеру на словах'],ok:1,why:'Поменялось что-то после «Да» — новый шаблон, новое «Да», новая пересылка. Иначе в канале висят условия, которых клиент не подтверждал.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Можно дать реквизиты, пока клиент думает над заявкой?',opts:['Да, так быстрее','Нет — реквизиты только после «Да, согласен»','Да, если сумма маленькая','Да, если клиент постоянный'],ok:1,why:'Реквизиты без «Да, согласен» — нарушение. Сначала согласованная заявка и инструкция, потом реквизиты.',src:'Рабочая инструкция 16'},
+  {t:'choice',q:'Номер курьерской заявки берётся...',opts:['Любой свободный','Следующий по каналу, и он же номер в калькуляторе','Из даты','Генерирует бот'],ok:1,why:'Номер курьерской заявки — следующий по каналу, и он должен совпадать с номером операции в калькуляторе. Не совпал — ДИС-07, замечание.',src:'Рабочая инструкция 8.7',pen:{code:'ДИС-07',sum:0}}]},
+ {t:'Шапка и каналы',q:[
+  {t:'spot',q:'Найди ошибку в шапке заявки',msg:[['#1831',0],[' ',0],['@username',0],[' — ',1],['60к рублей, адрес на карте, 15:30',1]],why:'Шапка — это только номер и юзернейм: #1831 @username. Условия в шапку не переписываются руками, они идут пересланным сообщением.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Обмен в Нячанге через партнёрского курьера. Заявку отправляешь...',opts:['В «Заявки Дананг»','В партнёрский чат по Нячангу','В «Онлайн-заявки»','В «Казначей»'],ok:1,why:'Курьерский обмен в Нячанге — в партнёрский чат по Нячангу. Клиента при этом ведёшь ты.',src:'Рабочая инструкция 8.7'},
+  {t:'choice',q:'Онлайн-обмен: клиент получает USDT на кошелёк. Что должно быть в заявке?',opts:['Только сумма','Адрес кошелька копированием и сеть','Адрес кошелька, сеть можно потом','Ничего, казначей спросит сам'],ok:1,why:'Адрес и сеть — это реквизиты клиента, они входят в заявку, и адрес вставляется только копированием. «Да, согласен» значит, что клиент сам их проверил.',src:'Рабочая инструкция 8.3',pen:{code:'ДЕН-04',sum:0}},
+  {t:'choice',q:'Зачем вообще шаблон заявки, если клиент уже согласился в переписке?',opts:['Так принято','В канале остаётся ровно то, с чем согласился клиент — и это защищает и нас, и его','Чтобы курьеру было удобнее','Для статистики'],ok:1,why:'Заявка в канале — зафиксированные условия, которые никто не может переписать задним числом. Именно поэтому только пересылка.',src:'Рабочая инструкция 8.7'}]}
+]}
+];
+/* ===== КОНТЕНТ: острова 8–14 ===== */
+ISLANDS = ISLANDS.concat([
+{id:8,icon:'🛵',name:'Курьерский обмен',sub:'15 шагов от А до Я',lessons:[
+ {t:'Пятнадцать шагов',q:[
+  {t:'order',q:'Расставь начало обмена в правильном порядке',items:['Понять суть запроса, принять заявку','Посмотреть сводку LOLS','Посчитать и отправить заявку по шаблону','Дождаться «Да, согласен»','Дать инструкцию и дождаться подтверждения','Отправить реквизиты клиенту'],why:'Золотое правило: сначала ИНСТРУКЦИЯ, потом РЕКВИЗИТЫ. Инструкция переносит ответственность на клиента — если он перевёл не туда, это его ошибка, потому что инструкция была дана заранее.',src:'Рабочая инструкция 8.1'},
+  {t:'order',q:'Расставь конец обмена',items:['Дождаться «пришло» от менялы','Подтвердить получение средств клиенту','Организовать выдачу','Презентовать акцию за отзыв и пригласить в группу','Удалить реквизиты из чата','Зафиксировать операцию в калькуляторе'],why:'Удалить реквизиты и внести операцию — последние шаги, и их чаще всего забывают. ПРЦ-08 и ДИС-07 именно про это.',src:'Рабочая инструкция 8.1'},
+  {t:'choice',q:'Как отправляешь чек клиента менялам?',opts:['Отдельным сообщением в чат','Ответом на сообщение с реквизитами','Пересылкой клиенту','Скриншотом в «Опера»'],ok:1,why:'Чек — всегда ответом на сообщение с реквизитами. Так курьер и менялы видят, к какому именно обмену относится чек.',src:'Рабочая инструкция 8.1, шаг 9'},
+  {t:'choice',q:'Курьер пишет: «Клиент говорит, что перевёл, показывает чек. Отдавать?»',msg:'Клиент тут, показывает чек на телефоне. Отдаю?',who:'Курьер',opts:['«Да, отдавай»','«Нет, ждём «пришло» от менялы»','«Отдай половину»','«Сфоткай чек и пришли мне»'],ok:1,why:'Чек клиента и его слова — не подтверждение. Команда на выдачу только «пришло» от менялы или подтверждение казначея. ПРЦ-05: замечание, дальше 20 USDT.',src:'Рабочая инструкция 8.1',pen:{code:'ПРЦ-05',sum:20}},
+  {t:'choice',q:'Реквизиты после обмена',opts:['Остаются в чате для истории','Удаляю сразу, без напоминаний','Удаляю вечером при закрытии','Удаляет клиент'],ok:1,why:'Удалить реквизиты из чата — всегда и сразу. ПРЦ-08: три замечания, дальше штраф.',src:'Рабочая инструкция 9.3',pen:{code:'ПРЦ-08',sum:5}}]},
+ {t:'Ведение курьера',q:[
+  {t:'multi',q:'Что ты должен знать о курьере в любой момент смены?',opts:['Где он сейчас','Чем занят — едет, на встрече, свободен','Сколько у него денег в кассе','Его домашний адрес','Сколько он заработал'],ok:[0,1,2],why:'Три вещи: где, чем занят, сколько в кассе. Его заработок — личная информация, тебя не касается.',src:'Рабочая инструкция 10'},
+  {t:'choice',q:'Курьер знает адрес и готов ехать. Чего он ждёт?',opts:['Ничего, поедет сам','Команды «Клиент ждёт, выезжай» от тебя','Подтверждения от казначея','Сообщения от клиента'],ok:1,why:'Без твоей команды курьер не выезжает. Адрес тоже даёшь ты, а если точка не находится — присылаешь фото-ориентиры.',src:'Рабочая инструкция 10'},
+  {t:'choice',q:'Кто отправляет курьеру рублёвые реквизиты?',opts:['Оператор','Никто — курьер видит их сам в чате с менялами','Казначей','Меняла в личку курьеру'],ok:1,why:'Курьер состоит в чатах с менялами и видит реквизиты и «пришло» напрямую. Сделано намеренно: реквизиты не проходят через тебя, значит их нельзя ни испортить при передаче, ни подменить.',src:'Рабочая инструкция 9.2'},
+  {t:'choice',q:'А наши реквизиты — USDT и вьетнамские счета — курьеру отправляешь?',opts:['Нет, он их видит сам','Да, те же, что получил клиент — он сверяет их на встрече','Только по запросу','Их видит только клиент'],ok:1,why:'Наши реквизиты отправляешь и клиенту, и курьеру: курьер сверяет их с экраном клиента на встрече. Клиенту при этом пишешь: «Не переводите средства, пока курьер не сверит с вами реквизиты».',src:'Рабочая инструкция 9.1, 9.2'},
+  {t:'choice',q:'Воскресенье, работает подменная курьерша. Чем её обмен отличается?',opts:['Ей реквизиты пересылает оператор','Ничем — она тоже в чатах с менялами и видит «пришло» сама','Её обмены подтверждает старший оператор','Она не возит наличные'],ok:1,why:'С 07.12 все курьеры по умолчанию в чатах с менялами. Прежнее исключение для подменной отменено.',src:'Рабочая инструкция 9.2'},
+  {t:'choice',q:'Курьер выдал на 5 млн больше: перепутал 20.510 и 25.510. Что страхует от этого?',opts:['Внимательность курьера','Тройной пересчёт и сверка суммы с заявкой','Запись звонка','Ничего, бывает'],ok:1,why:'Реальный случай 25.10. Поэтому сумма в заявке и тройной пересчёт на встрече — курьер сверяет то, что отдаёт, с тем, что написано в заявке.',src:'Обучение, модуль 8'}]}
+]},
+
+{id:9,icon:'🌐',name:'Онлайн и банкомат',sub:'без курьера',lessons:[
+ {t:'Онлайн-обмен',q:[
+  {t:'choice',q:'Кто переводит клиенту USDT?',opts:['Оператор','Казначей','Владелец','Меняла'],ok:1,why:'С 07.12 переводы клиенту делает казначей. Оператор пересылает заявку в «Онлайн-заявки» — так она попадает к казначею, и отдельно писать сумму и адрес не нужно.',src:'Рабочая инструкция 8.3'},
+  {t:'choice',q:'Клиент прислал адрес кошелька текстом. Как ты его переносишь в заявку?',opts:['Перепечатываю аккуратно','Только копированием','Перепечатываю и сверяю первые и последние символы','Прошу клиента продиктовать'],ok:1,why:'Адрес никогда не перепечатывается руками. Одна цифра — и деньги уйдут безвозвратно. ДЕН-04: возмещение 100% потери.',src:'Рабочая инструкция 8.3',pen:{code:'ДЕН-04',sum:0}},
+  {t:'choice',q:'Клиент прислал адрес, но не сказал сеть',opts:['Отправляем в TRC20, она самая частая','Спрашиваю сеть — без неё перевод нельзя','Казначей сам разберётся','Отправляем в той, где дешевле'],ok:1,why:'Сеть указывается обязательно: если сеть указана неверно, деньги пропадают при переводе. Один и тот же адрес в разных сетях — разные деньги.',src:'Рабочая инструкция 8.3',pen:{code:'ДЕН-04',sum:0}},
+  {t:'choice',q:'Казначей перевёл. Что дальше?',opts:['Ничего, клиент сам увидит','Отдаю клиенту подтверждение перевода','Пишу в «Опера»','Закрываю диалог'],ok:1,why:'Подтверждение от казначея ты передаёшь клиенту. Клиент не должен сам догадываться, ушли ли деньги.',src:'Рабочая инструкция 8.3'}]},
+ {t:'Банкомат',q:[
+  {t:'choice',q:'Выдача через банкомат. Кто вводит сумму и выдаёт пин-код?',opts:['Оператор','Казначей','Клиент сам','Курьер'],ok:1,why:'QR от клиента принимаешь ты, а сумму вводит и пин-код выдаёт казначей — доступа к приложению банка у тебя нет.',src:'Рабочая инструкция 8.6'},
+  {t:'num',q:'Сколько секунд живёт QR-код клиента на банкомате?',unit:'секунд',ok:30,why:'QR живёт 30 секунд. Не успели — клиент формирует новый, это нормально и повторяется часто. Предупреди его заранее, чтобы не нервничал.',src:'Рабочая инструкция 8.6'},
+  {t:'choice',q:'Клиент подошёл к банкомату, но поступления от него ещё нет',opts:['Начинаем выдачу, он же рядом','Ждём подтверждения поступления — первыми не переводим никогда','Выдаём половину','Просим чек'],ok:1,why:'Мы никогда не переводим и не выдаём первыми — ни при онлайн-обмене, ни на банкомате. Исключений нет.',src:'Рабочая инструкция 15',pen:{code:'ПРЦ-05',sum:20}},
+  {t:'choice',q:'Сумма больше лимита банкомата',opts:['Отказываем','Повторяем операцию ещё раз','Выдаём наличными через курьера','Делим между двумя банкоматами'],ok:1,why:'Повтор операции: на BIDV это кнопка «Tiep tuc» в правом верхнем углу. Выдачи кратны 10 тысячам.',src:'Рабочая инструкция 8.6'}]}
+]},
+
+{id:10,icon:'💵',name:'Валюта и обратный',sub:'самое дорогое',lessons:[
+ {t:'Наличная валюта',q:[
+  {t:'choice',q:'Курьер в партнёрском обменнике называет тебе курс. Что делаешь?',msg:'В обменнике дают 25 150 за доллар. Меняю?',who:'Курьер',opts:['«Меняй, тебе на месте виднее»','Сверяю со своим расчётом — не совпал, курьер не меняет','«Меняй, разницу запишем»','Спрашиваю казначея'],ok:1,why:'Курьер называет курс обменника, ты сверяешь со своим. Не совпал — курьер не меняет. Это единственная защита от того, что обмен уйдёт по чужому курсу.',src:'Рабочая инструкция 8.4',pen:{code:'ДЕН-01',sum:0}},
+  {t:'choice',q:'Куда курьер фиксирует возврат донгов после партнёрского обменника?',opts:['Никуда, скажет вечером','В «Физ Касса Дананг»','В калькулятор','В «Казначей»'],ok:1,why:'Каждое движение физической кассы — в «Физ Касса Дананг», по каждому обмену. Ты проверяешь, что запись есть.',src:'Рабочая инструкция 10'},
+  {t:'choice',q:'Клиент сдаёт наличные рубли. Что с ними происходит дальше?',opts:['Остаются в кассе курьера','Всегда продаются партнёру — за донги или USDT','Переводятся на нашу карту','Меняются в банке'],ok:1,why:'Наличные рубли от клиента всегда продаются партнёру: либо за донги, либо за USDT. Варианта «оставить в кассе» нет.',src:'Решение по калькулятору'}]},
+ {t:'Обратный обмен',q:[
+  {t:'choice',q:'Обратный обмен: клиент отдаёт донги, получает USDT. Что первое?',opts:['Переводим USDT, клиент отдаст донги курьеру','Курьер принимает донги, пересчитывает — только потом наш перевод','Одновременно','Как клиент попросит'],ok:1,why:'Порядок не меняется никогда: сначала донги у курьера на руках, потом наш перевод. Первыми не переводим. ПРЦ-06 — 30 USDT.',src:'Рабочая инструкция 8.5',pen:{code:'ПРЦ-06',sum:30}},
+  {t:'order',q:'Расставь обратный обмен по порядку',items:['Посчитать в калькуляторе и согласовать с клиентом','Курьер приехал и принял донги, пересчитал','Курьер зафиксировал движение в «Физ Касса Дананг»','Передать казначею запрос: номер обмена, сумма, реквизиты клиента копированием','Казначей перевёл','Отдать подтверждение клиенту'],why:'Запрос казначею уходит только когда донги физически у курьера.',src:'Рабочая инструкция 8.5'},
+  {t:'choice',q:'Обратный обмен на 1200 USDT. Что до того, как назвать сумму?',opts:['Называю сумму, обмен срочный','Согласовываю расчёт с владельцами','Спрашиваю казначея','Считаю по обычному курсу'],ok:1,why:'От 1000 USDT — всегда владельцы, начиная с расчёта. Реальный случай 02.12: обратный обмен посчитали неверно, донги уже приняли — пришлось объяснять клиенту ошибку.',src:'Рабочая инструкция 13',pen:{code:'ДЕН-01',sum:0}}]}
+]},
+
+{id:11,icon:'🏝️',name:'Нячанг',sub:'через партнёра',lessons:[
+ {t:'Партнёрский курьер',q:[
+  {t:'order',q:'Расставь порядок работы с партнёром Нячанга',items:['Взять у клиента адрес','Спросить партнёра: сколько ехать?','Ответить клиенту время','Отправить шаблон заявки и дождаться «Да, согласен»','Сказать партнёру «езжайте»'],why:'«Обычного» срока доставки не существует: всегда адрес → партнёру «сколько ехать?» → ответ клиенту. И только после «Да» — «езжайте».',src:'Обучение, модуль 11'},
+  {t:'choice',q:'Партнёр уже взял заявку в работу, а клиент ещё не ответил «Да»',msg:'Принял, выезжаю через 10 минут',who:'Партнёр Нячанг',opts:['Пусть едет, клиент подтвердит по пути','«Погодите, клиент подтвердит»','Отменяю заявку','Пишу владельцам'],ok:1,why:'Реальный случай 05.12. Курьер не выезжает до подтверждения клиента: иначе он может приехать на обмен, которого не будет.',src:'Обучение, модуль 11'},
+  {t:'num',q:'До какого времени работает партнёр Нячанга? Введи часы (например 21)',unit:'часов',ok:21,why:'Партнёр заканчивает в 21:30. На грани — в 21:10–21:20 — прямо спрашиваешь: «Сможете ещё доставить?» Нет — перенос на завтра, банкомат или онлайн.',src:'Обучение, модуль 11'},
+  {t:'choice',q:'Партнёр после обмена присылает курс. Что с ним делаешь?',opts:['Записываю в заметки','Сверяю со своим расчётом и вношу операцию с городом «Нячанг»','Отправляю казначею','Ничего'],ok:1,why:'Курс от партнёра приходит в «Партнёрская доставка Нячанг» — он нужен, чтобы внести операцию. Город в операции обязателен.',src:'Обучение, модуль 11'},
+  {t:'choice',q:'Клиент в Нячанге спрашивает, кто к нему приедет',opts:['«Наш курьер»','«Партнёрский курьер, я остаюсь с вами на связи до конца обмена»','Передаю клиента партнёру','«Не знаю»'],ok:1,why:'Клиента ведёшь ты до момента, пока обмен не совершится. Партнёру его не передаёшь и из виду не теряешь.',src:'Рабочая инструкция 11'}]}
+]},
+
+{id:12,icon:'📝',name:'Учёт операций',sub:'сразу, не пачкой',lessons:[
+ {t:'Когда и как вносить',q:[
+  {t:'choice',q:'Обмен закончился. Когда вносишь операцию в калькулятор?',opts:['Сразу после обмена','Вечером всё пачкой','Когда будет время','На следующий день'],ok:0,why:'Сразу после обмена. Не «потом», не пачкой вечером — это самая частая ошибка в истории команды: напоминания были почти каждый день с 1 по 4 декабря.',src:'Рабочая инструкция 12'},
+  {t:'choice',q:'Работаешь из часового пояса на 4 часа позади Вьетнама. Обмен был поздно вечером по Вьетнаму',opts:['Ставлю дату по своему времени','Ставлю дату дня обмена по Вьетнаму — проверяю особенно внимательно','Калькулятор поставит сам','Неважно'],ok:1,why:'Дата — день обмена по Вьетнаму. Реальный случай 01.12: операция 1795 внесена не той датой, и закрытие кассы поехало.',src:'Обучение, модуль 12'},
+  {t:'choice',q:'Номер операции в калькуляторе должен совпадать с...',opts:['Только с заявкой','С заявкой и с записью в «Физ Касса Дананг»','Ни с чем','С номером клиента'],ok:1,why:'Один номер проходит через заявку, кассу и калькулятор. Не совпал — ДИС-07, замечание.',src:'Рабочая инструкция 12',pen:{code:'ДИС-07',sum:0}},
+  {t:'choice',q:'Не помнишь, внесла ли обмен. Как проверить?',opts:['По памяти','Сверить заявки в каналах с «Завершённые операции»','Спросить курьера','Подождать закрытия кассы'],ok:1,why:'Сверяешь каналы заявок с реестром, а не по памяти. Это ровно та проверка, которая спасает закрытие кассы вечером.',src:'Обучение, модуль 12'},
+  {t:'choice',q:'Передаёшь смену, один обмен не внесён',opts:['Сменщик внесёт','Вношу до передачи — иначе вывод курьера встанет','Внесу завтра','Скажу устно'],ok:1,why:'Реальный случай 01.12: при передаче смены забыли обмен 1809, и вывод курьера ждал. Невнесённый обмен блокирует вечерние деньги.',src:'Обучение, модуль 12'}]}
+]},
+
+{id:13,icon:'🔒',name:'Закрытие кассы',sub:'ноль расхождения',lessons:[
+ {t:'Порядок вечера',q:[
+  {t:'order',q:'Расставь вечер по порядку',items:['Курьер пишет сход и комиссию в «Физ Касса Дананг»','Ты сверяешь обмены дня: все три канала заявок против реестра','Казначей делает вывод и присылает балансы USDT, BIDV, Райф','Ты закрываешь кассу в калькуляторе'],why:'Сначала вывод казначея, потом твоё закрытие. Закрытие фиксирует остатки на конец дня — если вывод сделать после, цифры поедут.',src:'Решение 07.12'},
+  {t:'choice',q:'Сколько USDT на начало дня в онлайн-кассе?',opts:['Сколько осталось вчера','Всегда 0','Цифру даёт казначей','Смотрю в Bybit'],ok:1,why:'USDT на начало дня всегда 0. А BIDV — по закрытию прошлого дня, и эту цифру даёт казначей.',src:'Решение 06.12'},
+  {t:'choice',q:'Касса не сходится. С чего начинаешь поиск?',opts:['Сразу пишу руководителям','Заявки против реестра — всё ли внесено','Пересчитываю курсы','Закрываю с расхождением'],ok:1,why:'Порядок поиска: заявки против реестра → «Физ Касса Дананг» против заявок → фактическая выдача в операциях → дата операции. Реальный случай 03.12: не сошлось из-за невнесённого обмена на 3 млн.',src:'Обучение, модуль 13'},
+  {t:'choice',q:'Нашла причину расхождения — не можешь свести. Жмёшь «Закрыть с расхождением»?',opts:['Да, иначе день не закрыть','Нет — это решение владельцев, пишу им с тем, что уже проверила','Да, впишу причину','Оставляю день незакрытым молча'],ok:1,why:'Допуск расхождения — ноль. «Закрыть с расхождением» оператор не нажимает. И главное: сокрытие расхождения — увольнение сразу.',src:'Обучение, модуль 13'},
+  {t:'choice',q:'Любое расхождение по кассе — это...',opts:['Ошибка, даже если в плюс','Проблема только если в минус','Нормально в пределах 10 000 ₫','Вопрос к курьеру'],ok:0,why:'Любое расхождение — и в плюс, и в минус — это ошибка, а не находка. Плюс значит, что где-то есть минус.',src:'Принципы системы'}]},
+ {t:'Передача смены',q:[
+  {t:'order',q:'Расставь передачу смены',items:['Все заявки трёх каналов сверены с калькулятором','Крипта от менял получена вся и остаток прописан в «Онлайн касса»','Недоведённые клиенты переданы списком сменщику','Первая страница рабочего аккаунта пуста'],why:'Передача смены — накануне вечером, после закрытия кассы. Это и есть граница ответственности между сменами.',src:'Обучение, модуль 13'},
+  {t:'choice',q:'Меняла пишет «перевожу» и ссылку Bybit. Твои действия?',opts:['Жду, пока придёт','Пересылаю ссылку в «Казначей», казначей забирает и пишет, я прописываю новый остаток в «Онлайн касса»','Забираю сама','Пишу владельцам'],ok:1,why:'Было 100, пришло 239 — стало 339. Крипта должна быть получена вся до передачи смены, иначе утром никто не поймёт, где деньги.',src:'Обучение, модуль 13'},
+  {t:'choice',q:'Что пишешь сменщику про недоведённого клиента?',opts:['Юзернейм','Юзернейм + на каком этапе, что согласовано, что осталось, когда планируется обмен','«Там клиент, разберёшься»','Ничего, он сам напишет'],ok:1,why:'Запланированные обмены на дни сменщика передаются с готовой заявкой и полученным «Да, согласен». Иначе клиент начинает с нуля и уходит.',src:'Обучение, модуль 13'},
+  {t:'choice',q:'Обмен завершён. Куда уходит чат клиента?',opts:['Остаётся на первой странице','В папку «Поменяли»','Удаляется','В архив Telegram'],ok:1,why:'Первая страница рабочего аккаунта должна быть пуста к моменту закрытия кассы: завершённые — в «Поменяли», пообщались и не поменял — в «Обратились».',src:'Обучение, модуль 13'}]}
+]},
+
+{id:14,icon:'⚖️',name:'Границы и штрафы',sub:'цена ошибки',lessons:[
+ {t:'Красные линии',q:[
+  {t:'multi',q:'За что увольнение сразу, без накопления замечаний?',opts:['Деньги из кассы на личные нужды','Подмена реквизитов на свои','Сокрытие расхождения или ошибки','Опоздание на смену','Ошибка в расчёте'],ok:[0,1,2],why:'Три красные линии. Опоздание — ДИС-02, ошибка в расчёте — ДЕН-01: это штрафы, а не увольнение.',src:'ДИ 5.4'},
+  {t:'choice',q:'Нужно срочно оплатить что-то личное, в кассе есть деньги, вечером вернёшь',opts:['Можно, если вернуть в тот же день','Нельзя никогда — срочная оплата только через руководителя','Можно с разрешения курьера','Можно до 1 млн ₫'],ok:1,why:'Деньги кассы для личных нужд не берутся никогда — ни из онлайн-кассы, ни из физической. Нужно срочно оплатить — пишешь руководителю.',src:'Рабочая инструкция 13'},
+  {t:'choice',q:'Ошибка в сумме обнаружена уже после выдачи',opts:['Молчу, может не заметят','Сразу пишу руководителям и описываю ситуацию','Исправляю в калькуляторе тихо','Говорю клиенту, что он сам виноват'],ok:1,why:'Разбираемся по факту, не скрываем. Сокрытие ошибки — увольнение, сама ошибка — штраф. Разница огромная.',src:'Обучение, модуль 14'},
+  {t:'choice',q:'За что ты отвечаешь материально — возмещение в полном объёме?',opts:['За любое расхождение по кассе','За ошибку в сумме или реквизитах и за пропущенную проверку клиента','За всё, что потеряла компания в твою смену','Ни за что'],ok:1,why:'Два случая: ошибка в сумме или реквизитах, из-за которой деньги ушли не туда, и пропущенная проверка клиента, если он оказался мошенником.',src:'ДИ 5.1'},
+  {t:'choice',q:'Вопрос горит, руководители не отвечают в Telegram',opts:['Жду','Решаю сам','Звоню по всем каналам: Telegram, WhatsApp, любые номера','Пишу курьеру'],ok:2,why:'Мы не выключаем интернет — дозвониться реально всегда. Для горящего вопроса молчание не оправдание.',src:'Обучение, модуль 14'}]},
+ {t:'Коды и счётчик',q:[
+  {t:'choice',q:'ПРЦ-01 — реквизиты до проверки LOLS. Что будет?',opts:['Штраф сразу 15 USDT','3 замечания, дальше штраф 15 USDT','Увольнение','Выговор'],ok:1,why:'«3 замечания, дальше штраф» значит: первые три нарушения по этому коду — замечания, штраф на четвёртом.',src:'Справочник бонусов и штрафов'},
+  {t:'num',q:'Через сколько месяцев сгорают замечания?',unit:'месяц',ok:1,why:'Замечания сгорают через месяц, штрафы — через 3 месяца, выговоры — через 6. Счётчик замечаний ведётся отдельно по каждому коду.',src:'Справочник бонусов и штрафов'},
+  {t:'num',q:'Сколько штрафов — увольнение?',unit:'штрафа',ok:3,why:'Три штрафа — увольнение, и считается по всем кодам вместе, а не по каждому отдельно.',src:'Справочник бонусов и штрафов'},
+  {t:'choice',q:'Самый дорогой штраф оператора из процедурных — за что?',opts:['Реквизиты не удалены — 5 USDT','Не те реквизиты или по памяти — 50 USDT','Нет ответа больше 30 минут — 15 USDT','Выдача до подтверждения — 20 USDT'],ok:1,why:'ПРЦ-04, не те реквизиты или по памяти — 50 USDT. Потому что это шаг от потери всей суммы обмена.',src:'Справочник бонусов и штрафов'},
+  {t:'choice',q:'Когда штрафы удерживаются из зарплаты?',opts:['15-го числа','1-го числа — вся ЗП за месяц, бонусы и штрафы месяца','Сразу при нарушении','В конце квартала'],ok:1,why:'15-го — полная выплата без бонусов и штрафов, 1-го — вся ЗП за месяц вместе с бонусами и штрафами месяца.',src:'Решение 28.11'}]}
+]}
+]);
+
+/* ===== БОССЫ ===== */
+var BOSSES = [
+{id:'b1',after:5,icon:'🥊',name:'Смена 1 · первый клиент',sub:'рубли → донги с курьером',city:'Дананг',clock:'10:40',
+ intro:'Твоя первая смена. Один клиент, один курьер. Всё по порядку — и ничего лишнего.',
+ steps:[
+  {k:'in',who:'Клиент',t:'Здравствуйте! Хочу поменять 60 000 рублей на донги. Можно с доставкой?',at:'10:40'},
+  {k:'ask',t:'Первое действие?',opts:[
+    {t:'Посчитать в калькуляторе и назвать сумму',ok:false,why:'Сумма названа до проверки клиента. LOLS смотрим до реквизитов, но и расчёт без понимания, что меняем и в какой форме, — наугад.',pen:{code:'ПРЦ-01',sum:0},say:'Сейчас посчитаю!'},
+    {t:'Уточнить форму: перевод или наличные, с какого банка',ok:true,why:'Сначала понимаешь суть запроса: валюта, нал или безнал, с какого банка перевод. Без этого расчёта не сделать.',say:'Здравствуйте! Подскажите, рубли переводом или наличными? И с какого банка перевод?'},
+    {t:'Сразу отправить реквизиты менял',ok:false,why:'Реквизиты до инструкции и до LOLS — грубейшее нарушение.',pen:{code:'ПРЦ-04',sum:50},say:'Вот реквизиты, переводите'}]},
+  {k:'in',who:'Клиент',t:'Переводом, Т-Банк. Адрес: Ан Тхыонг, кофейня на углу. Можно сейчас?',at:'10:43'},
+  {k:'ask',t:'Что делаешь до расчёта?',opts:[
+    {t:'Смотрю сводку LOLS',ok:true,why:'LOLS — все клиенты без исключения и до реквизитов. Это и защита компании, и твоя личная защита от материальной ответственности.',say:'Минутку, проверяю данные'},
+    {t:'Считаю, LOLS посмотрю пока он переводит',ok:false,why:'Посмотреть «потом» — значит дать реквизиты непроверенному человеку. ПРЦ-01.',pen:{code:'ПРЦ-01',sum:15},say:'Считаю!'}]},
+  {k:'sys',t:'LOLS: аккаунт чистый, 3 года, общие группы, юзернейм, фото разных лет. Подозрений нет.'},
+  {k:'ask',t:'Посчитала: 60 000 ₽ → 17 160 000 ₫. Что отправляешь клиенту?',opts:[
+    {t:'Сумму в сообщении: «Получите 17 160 000 ₫, адрес принял»',ok:false,why:'Условия должны уйти шаблоном заявки, чтобы клиент подтвердил их целиком: сумму, адрес и время. Иначе в канал нечего пересылать.',pen:{code:'ДИС-07',sum:0},say:'Получите 17 160 000 ₫, адрес принял'},
+    {t:'Шаблон «Проверьте, пожалуйста, вашу заявку» — отдаёте, получаете, адрес, время',ok:true,why:'Заявка по шаблону, без номера и юзернейма. Клиент подтверждает условия целиком — и именно это сообщение потом уйдёт в канал пересылкой.',say:'Проверьте, пожалуйста, вашу заявку:\n\nВы отдаёте: 60 000 RUB переводом\nВы получаете: 17 160 000 VND наличными\nАдрес: Ан Тхыонг, кофейня на углу\nВремя: сегодня, 11:30\n\nЕсли всё верно — ответьте «Да, согласен».'}]},
+  {k:'in',who:'Клиент',t:'Да, согласен',at:'10:48'},
+  {k:'ask',t:'Клиент подтвердил. Порядок следующих двух шагов?',opts:[
+    {t:'Инструкция → реквизиты',ok:true,why:'Золотое правило: сначала ИНСТРУКЦИЯ, потом РЕКВИЗИТЫ. Инструкция переносит ответственность на клиента.',say:'Отправляю инструкцию по переводу'},
+    {t:'Реквизиты → инструкция, так быстрее',ok:false,why:'Реквизиты раньше инструкции — нарушение из списка «чего не делать никогда». Если клиент переведёт не туда, отвечать будешь ты.',pen:{code:'ПРЦ-04',sum:50},say:'Вот реквизиты'}]},
+  {k:'sys',t:'Инструкция отправлена, клиент подтвердил, что прочитал. Казначей выдал реквизиты под этот обмен.'},
+  {k:'ask',t:'Куда пересылаешь заявку и что в шапке?',opts:[
+    {t:'«Заявки Дананг», шапка: #1831 @username',ok:true,why:'Курьерская заявка Дананга — в «Заявки Дананг». Шапка отдельным сообщением: номер и юзернейм, ничего больше.',say:'#1831 @username'},
+    {t:'«Онлайн-заявки», шапка с суммой и адресом',ok:false,why:'«Онлайн-заявки» — только онлайн и банкомат. А в шапке лишнее: условия идут пересланным сообщением.',pen:{code:'ДИС-07',sum:0},say:'#1831 60к, Ан Тхыонг, 11:30'}]},
+  {k:'courier',who:'Курьер',t:'Принял заявку, мне ехать минут 15. Выезжаю?',at:'11:05'},
+  {k:'ask',t:'Курьер спрашивает. Отвечаешь?',opts:[
+    {t:'«Клиент ждёт, выезжай»',ok:true,why:'Без твоей команды курьер не выезжает. Адрес даёшь ты.',say:'Клиент ждёт, выезжай. Адрес: Ан Тхыонг, кофейня на углу'},
+    {t:'«Сам реши, когда удобнее»',ok:false,why:'Решение о выезде — твоё. Иначе никто не отвечает за время.',say:'Как тебе удобнее'}]},
+  {k:'in',who:'Клиент',t:'Перевёл! Вот чек',at:'11:22'},
+  {k:'ask',t:'Чек у тебя. Как отправляешь менялам?',opts:[
+    {t:'Отдельным сообщением в чат с менялами',ok:false,why:'Чек отдельным сообщением — нарушение: непонятно, к какому обмену он относится. Только ответом на сообщение с реквизитами.',pen:{code:'ПРЦ-03',sum:0},say:'Чек по обмену'},
+    {t:'Ответом на сообщение с реквизитами',ok:true,why:'Так и курьер, и менялы видят, к какому именно обмену относится чек.',say:'[чек ответом на реквизиты]'}]},
+  {k:'courier',who:'Курьер',t:'Я на месте, клиент показывает чек на телефоне. Отдавать?',at:'11:31'},
+  {k:'ask',t:'Курьер ждёт команды',opts:[
+    {t:'«Да, чек есть, отдавай»',ok:false,why:'Чек клиента — не подтверждение. Команда на выдачу только «пришло» от менялы. ПРЦ-05: выдача до подтверждения.',pen:{code:'ПРЦ-05',sum:20},say:'Да, чек есть, отдавай'},
+    {t:'«Ждём «пришло» от менялы»',ok:true,why:'Подтверждение поступления курьер видит сам в чате с менялами. Ты не передаёшь его и не ускоряешь.',say:'Ждём «пришло» от менялы'}]},
+  {k:'money',who:'Меняла',t:'пришло',at:'11:34'},
+  {k:'sys',t:'Курьер выдал 17 160 000 ₫, тройной пересчёт, сумма сверена с заявкой. Запись в «Физ Касса Дананг» есть.'},
+  {k:'ask',t:'Обмен состоялся. Что осталось сделать?',opts:[
+    {t:'Акция за отзыв, приглашение в группу, удалить реквизиты, внести операцию',ok:true,why:'Четыре последних шага, и именно их чаще всего забывают: ПРЦ-08 за реквизиты и ДИС-07 за операцию.',say:'Спасибо за обмен! Оставите отзыв — закрепим бонус к следующему расчёту. И приглашаю в нашу группу 🙌'},
+    {t:'Внести операцию вечером вместе с остальными',ok:false,why:'Самая частая ошибка в истории команды. Вносим сразу после обмена.',pen:{code:'ДИС-07',sum:0},say:'Спасибо за обмен!'},
+    {t:'Ничего, обмен закрыт',ok:false,why:'Реквизиты остались в чате, операция не внесена, отзыв не предложен. Три нарушения в одном решении.',pen:{code:'ПРЦ-08',sum:5},say:'Всего доброго!'}]}
+ ]},
+
+{id:'b2',after:9,icon:'🔥',name:'Смена 4 · три фронта',sub:'скам, Нячанг и ошибка в расчёте',city:'Дананг + Нячанг',clock:'15:10',
+ intro:'Поток. Один клиент подозрительный, второй в Нячанге, а в третьем обмене ты уже ошиблась. Разбирайся.',
+ steps:[
+  {k:'in',who:'Клиент А',t:'Приветствую. Нужно обменять 2400 USDT на донги. Срочно, я на встрече через час',at:'15:10'},
+  {k:'ask',t:'2400 USDT. Что первое?',opts:[
+    {t:'Считаю и называю сумму — клиент торопится',ok:false,why:'От 1000 USDT расчёт сначала согласуется с владельцами. Названная сумма — это уже обещание.',pen:{code:'ДЕН-01',sum:0},say:'Сейчас посчитаю, минуту'},
+    {t:'LOLS, потом расчёт к владельцам — сумма больше 1000 USDT',ok:true,why:'Два правила сразу: LOLS всем и всегда, и операции от 1000 USDT согласуются с владельцами начиная с расчёта.',say:'Здравствуйте! Проверяю данные и уточняю курс по такой сумме, 2 минуты'}]},
+  {k:'alert',t:'LOLS: аккаунт создан 2 месяца назад, одна фотография, добавлена на этой неделе, юзернейм — случайный набор букв.'},
+  {k:'ask',t:'LOLS формально чистый, но признаки есть. Решение?',opts:[
+    {t:'Чистый LOLS — работаем',ok:false,why:'Чистый LOLS не значит «не мошенник». Молодой аккаунт, одна свежая фотография, случайный юзернейм — совокупность признаков, это верификация.',pen:{code:'ПРЦ-02',sum:0},say:'Всё в порядке, продолжаем'},
+    {t:'Отправляю на верификацию видеокружком',ok:true,why:'Верификация: текст-объяснение, кодовое слово на 2 минуты, кружок в секретном чате — документ рядом с лицом, слово вслух.',say:'Перед каждым обменом мы проверяем аккаунты по базе мошеннических профилей — ваш попал под автоматическую проверку. Это не обвинение. Нужна короткая верификация в секретном чате, займёт минуту.'},
+    {t:'Отказываю сразу — слишком подозрительно',ok:false,why:'Отказ без верификации — потерянный клиент, который мог быть настоящим. Сначала даём шанс пройти проверку.',say:'К сожалению, не можем провести обмен'}]},
+  {k:'in',who:'Клиент А',t:'Какая верификация? Я не буду ничего записывать. Либо меняем, либо я пошёл',at:'15:19'},
+  {k:'ask',t:'Клиент отказался от верификации',opts:[
+    {t:'Обмен не проводим — вежливо, без споров',ok:true,why:'Отказ от верификации — обмена нет. Без исключений, какой бы ни была сумма и как бы клиент ни давил.',say:'Понимаю вас. К сожалению, без верификации обмен провести не можем — это правило для всех. Будем рады, если передумаете.'},
+    {t:'Провожу на маленькую сумму для проверки',ok:false,why:'«Маленькой суммы» в этом правиле нет. Отказ — значит отказ.',pen:{code:'ПРЦ-02',sum:0},say:'Давайте начнём с небольшой суммы'}]},
+  {k:'in',who:'Клиент Б',t:'Здравствуйте! Я в Нячанге, нужно 30 000 рублей на донги. Когда сможете привезти?',at:'15:34'},
+  {k:'ask',t:'Клиент в Нячанге спрашивает время. Что делаешь?',opts:[
+    {t:'Говорю «примерно час» — обычно столько и выходит',ok:false,why:'«Обычного» срока доставки не существует. Всегда: адрес → партнёру «сколько ехать?» → ответ клиенту.',pen:{code:'ДИС-01',sum:0},say:'Примерно час'},
+    {t:'Спрашиваю адрес, потом у партнёра — сколько ехать',ok:true,why:'Только такой путь, до любого «да, привезём». Иначе обещаешь время, которым не управляешь.',say:'Подскажите адрес, уточню у курьера время и сразу вам напишу'}]},
+  {k:'sys',t:'Партнёр: «Минут 40 после подтверждения». Клиент Б получил заявку и ответил «Да, согласен». Это его первый обмен в Нячанге.'},
+  {k:'ask',t:'Первый обмен клиента в Нячанге. Что добавляешь в расчёт?',opts:[
+    {t:'Повышенный курс за первый обмен',ok:false,why:'Повышенного курса за первый обмен у нас нет. Есть повышенный курс от 40 000 ₽ или 800 USD — а 30 000 ₽ до порога не доходит.',pen:{code:'ДЕН-01',sum:0},say:'Вам повышенный курс как новому клиенту'},
+    {t:'Приветственный бонус +77 777 ₫, при физической выдаче 78 000 ₫',ok:true,why:'Бонус Нячанга — только Нячанг, только первый обмен, при физической выдаче округляем до 78 000 ₫.',say:'И вам как новому клиенту в Нячанге — приветственный бонус 78 000 ₫ сверху 🎁'}]},
+  {k:'courier',who:'Партнёр Нячанг',t:'Принял, выезжаю',at:'15:52'},
+  {k:'alert',t:'Клиент В (обмен 40 минут назад): «Вы посчитали мне 92 миллиона, а по вашему же курсу выходит 99,5. Донги я уже отдал курьеру».'},
+  {k:'ask',t:'Ошибка в расчёте, обратный обмен, донги уже приняты. Что делаешь?',opts:[
+    {t:'Извиняюсь и обещаю доплатить разницу',ok:false,why:'Не признаём ошибку и ничего не обещаем, пока владельцы не разобрались. Обещание доплаты — это решение о деньгах компании, оно не твоё.',pen:{code:'ДЕН-01',sum:0},say:'Простите, моя ошибка, доплатим разницу'},
+    {t:'Сразу пишу руководителям, клиенту — что уже разбираемся',ok:true,why:'Реальный случай 02.12. Ошибка в расчёте — штраф по ДЕН-01, а вот сокрытие ошибки — увольнение сразу. Клиента при этом не оставляешь в тишине.',say:'Проверяю расчёт с руководителем, вернусь к вам в течение 15 минут с ответом'},
+    {t:'Проверяю сама и правлю операцию в калькуляторе',ok:false,why:'Правка операций — не твой доступ, а тихая правка после выдачи выглядит как сокрытие.',pen:{code:'ДЕН-01',sum:0},say:'Сейчас всё исправлю сама'}]},
+  {k:'sys',t:'Владельцы разбираются с обменом клиента В. Партнёр Нячанга доставил, клиент Б получил донги и бонус.'},
+  {k:'ask',t:'Партнёр присылает курс после обмена. Зачем он тебе?',opts:[
+    {t:'Чтобы внести операцию — сверяю со своим расчётом и ставлю город «Нячанг»',ok:true,why:'Курс от партнёра нужен для внесения операции. Город в операции обязателен, иначе закрытие кассы не сойдётся по городам.',say:'[операция внесена, город: Нячанг]'},
+    {t:'Для статистики, операцию внесу по своему расчёту',ok:false,why:'Вносим по курсу партнёра, а свой расчёт с ним сверяем. Иначе доход по операции будет неверным.',pen:{code:'ДЕН-01',sum:0},say:'Внесу по своему расчёту'}]}
+ ]},
+
+{id:'b3',after:14,icon:'👑',name:'Смена 7 · закрытие',sub:'вечер, расхождение, передача',city:'Дананг + Нячанг',clock:'21:15',
+ intro:'Последний бой. Вечер, касса не сходится, а завтра у тебя выходной — смену надо передать.',
+ steps:[
+  {k:'courier',who:'Курьер',t:'Сход: в кассе 43 200 000 ₫. Комиссия банкомата 22 000 ₫',at:'21:15'},
+  {k:'ask',t:'Курьер отписал сход. Что делаешь первым?',opts:[
+    {t:'Закрываю кассу — данные есть',ok:false,why:'Сначала сверяешь обмены дня по трём каналам заявок с реестром. Закрывать кассу, не убедившись, что всё внесено, — гарантированное расхождение.',pen:{code:'ДИС-07',sum:0},say:'Закрываю день'},
+    {t:'Сверяю обмены дня: «Заявки Дананг», «Заявки Нячанг», «Онлайн-заявки» против реестра',ok:true,why:'Это тот шаг, который спасает вечер. Невнесённый обмен — причина расхождения номер один.',say:'Сверяю заявки с реестром'}]},
+  {k:'alert',t:'В «Заявки Дананг» есть заявка #1847 на 3 000 000 ₫. В реестре её нет.'},
+  {k:'ask',t:'Нашла невнесённый обмен',opts:[
+    {t:'Вношу сейчас, датой этого дня',ok:true,why:'Реальный случай 03.12: закрытие не сошлось ровно из-за обмена на 3 млн. Дата — день обмена, не день внесения.',say:'[операция #1847 внесена]'},
+    {t:'Внесу завтра, сейчас закрою кассу',ok:false,why:'Завтра у тебя выходной, а вывод курьера встанет. Реальный случай 01.12 — ровно это и произошло.',pen:{code:'ДИС-07',sum:0},say:'Внесу завтра'}]},
+  {k:'money',who:'Меняла',t:'перевожу, вот ссылка Bybit',at:'21:28'},
+  {k:'ask',t:'Меняла переводит крипту. Твоя цепочка?',opts:[
+    {t:'Пересылаю ссылку в «Казначей», он забирает и пишет, я прописываю новый остаток в «Онлайн касса»',ok:true,why:'Крипта от менял должна быть получена вся до передачи смены. Было 100, пришло 239 — стало 339.',say:'[ссылка переслана в «Казначей»]'},
+    {t:'Забираю крипту сама',ok:false,why:'Крипту забирает казначей — у тебя нет и не должно быть этого доступа.',pen:{code:'ПРЦ-04',sum:0},say:'Сейчас заберу'}]},
+  {k:'sys',t:'Казначей: «Крипту забрал. Балансы на конец дня: USDT 0, BIDV 12 400 000 ₫, Райф 18 200 ₽. Вывод сделал».'},
+  {k:'ask',t:'Казначей сделал вывод и прислал балансы. Теперь?',opts:[
+    {t:'Закрываю кассу — вывод уже сделан, цифры не поедут',ok:true,why:'Порядок вечера: курьер сход → ты сверяешь → казначей вывод → ты закрываешь. Сначала вывод, потом закрытие.',say:'[инициирую закрытие]'},
+    {t:'Закрываю кассу, а вывод попрошу сделать после',ok:false,why:'Вывод после закрытия сдвинет остатки, которые ты только что зафиксировала.',pen:{code:'ДИС-07',sum:0},say:'Закрою, потом вывод'}]},
+  {k:'alert',t:'Калькулятор: расхождение по физической кассе 500 000 ₫.'},
+  {k:'ask',t:'Не сходится 500 000 ₫. Первое действие?',opts:[
+    {t:'Жму «Закрыть с расхождением» и пишу причину «неизвестно»',ok:false,why:'Допуск расхождения — ноль, и эту кнопку оператор не нажимает: это решение владельцев.',pen:{code:'ДИС-07',sum:0},say:'Закрываю с расхождением'},
+    {t:'Иду по порядку: «Физ Касса Дананг» против заявок, потом фактическая выдача в операциях',ok:true,why:'Порядок поиска: заявки против реестра → касса против заявок → фактическая выдача → дата операции. Ищешь сама, прежде чем идти к руководителям.',say:'Проверяю кассу против заявок'},
+    {t:'Сразу пишу руководителям',ok:false,why:'Сначала проходишь свой порядок поиска. К руководителям идёшь с тем, что уже проверила, — иначе это их поиск перебором, а не твой.',say:'Касса не сходится, помогите'}]},
+  {k:'sys',t:'Нашла: по обмену #1842 курьер выдал 15 500 000 ₫, а в операции стоит 15 000 000 ₫ — фактическая выдача не отмечена.'},
+  {k:'ask',t:'Причина найдена. Дальше?',opts:[
+    {t:'Правлю фактическую выдачу, касса сходится, закрываю',ok:true,why:'Фактическая выдача обязательна в каждой операции — именно её расхождение и ловит закрытие. Любое расхождение, в плюс или в минус, это ошибка, а не находка.',say:'[фактическая выдача исправлена, расхождение 0]'},
+    {t:'Оставляю как есть, разница в пользу клиента',ok:false,why:'Расхождение в любую сторону — ошибка. Плюс на одном счёте значит минус на другом.',pen:{code:'ДИС-07',sum:0},say:'Пусть будет так'}]},
+  {k:'ask',t:'Касса закрыта с нулём. Завтра выходной. Что входит в передачу смены?',opts:[
+    {t:'Сказать сменщику «всё нормально, клиентов нет»',ok:false,why:'Передача смены — это четыре конкретных пункта, а не «всё нормально».',pen:{code:'ДИС-01',sum:0},say:'Всё нормально, клиентов нет'},
+    {t:'Заявки сверены, крипта получена, недоведённые клиенты списком, первая страница пуста',ok:true,why:'Недоведённые — юзернейм плюс на каком этапе, что согласовано, что осталось, когда планируется обмен. Запланированные обмены — с готовой заявкой и полученным «Да, согласен».',say:'[передача смены по чек-листу]'}]},
+  {k:'ask',t:'Клиент пишет в 22:40, когда смена уже закрыта. Хочет доставку сейчас',opts:[
+    {t:'Везём — клиент же готов',ok:false,why:'После 22:00 не доставляем. Это правило про безопасность курьера, а не про удобство.',pen:{code:'ДИС-01',sum:0},say:'Сейчас организуем'},
+    {t:'Предлагаю утро, банкомат или онлайн-перевод',ok:true,why:'После 22:00 доставки нет, но клиента не бросаем: всегда есть альтернатива — утро, банкомат, онлайн.',say:'Доставку делаем до 22:00, но могу предложить перевод на вьетнамский счёт сейчас или доставку с утра — как удобнее?'}]}
+ ]}
+];
+/* ===== ОПЕРАТОРСКАЯ АКАДЕМИЯ · движок ===== */
+var TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+var KEY = 'vi_op_v1', VER = 'v1.0 · 08.12.2026';
+
+var S = {sal:0, xp:0, streak:0, lastDay:'', les:{}, boss:{}, debt:[], pens:{}, errs:0, best:{}, held:0};
+
+/* ---------- узлы карты ---------- */
+var NODES = [];
+(function(){
+  ISLANDS.forEach(function(is){
+    NODES.push({kind:'isl', isl:is});
+    BOSSES.forEach(function(b){ if(b.after===is.id) NODES.push({kind:'boss', boss:b}); });
+  });
+})();
+var RANKS = [
+  [0,'Первый день · смотрит'],[3,'Считает под присмотром'],[6,'Ведёт обмены сам'],
+  [10,'Работает без подсказок'],[15,'Закрывает кассу сам'],[20,'Готов к тесту'],[99,'Оператор']
+];
+
+/* ---------- хранение ---------- */
+function save(){
+  var j = JSON.stringify(S);
+  try{ localStorage.setItem(KEY, j); }catch(e){}
+  try{ if(TG && TG.CloudStorage && TG.CloudStorage.setItem) TG.CloudStorage.setItem(KEY, j, function(){}); }catch(e){}
+}
+function load(cb){
+  var local = null;
+  try{ local = localStorage.getItem(KEY); }catch(e){}
+  function apply(raw){
+    if(raw){ try{ var o = JSON.parse(raw); for(var k in o) S[k] = o[k]; }catch(e){} }
+    cb();
+  }
+  if(TG && TG.CloudStorage && TG.CloudStorage.getItem){
+    var fired = false;
+    var t = setTimeout(function(){ if(!fired){ fired=true; apply(local); } }, 1800);
+    try{
+      TG.CloudStorage.getItem(KEY, function(err,val){
+        if(fired) return; fired=true; clearTimeout(t);
+        var pick = local;
+        if(!err && val){
+          try{
+            var c = JSON.parse(val), l = local? JSON.parse(local):null;
+            pick = (!l || (c.xp||0) >= (l.xp||0)) ? val : local;
+          }catch(e){ pick = val; }
+        }
+        apply(pick);
+      });
+    }catch(e){ fired=true; clearTimeout(t); apply(local); }
+  } else apply(local);
+}
+
+/* ---------- утилиты ---------- */
+function $(id){ return document.getElementById(id); }
+function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function yest(){ var d=new Date(Date.now()-864e5); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function hap(t){ try{ if(TG&&TG.HapticFeedback){ t==='ok'?TG.HapticFeedback.notificationOccurred('success'): t==='bad'?TG.HapticFeedback.notificationOccurred('error'): TG.HapticFeedback.impactOccurred('light'); } }catch(e){} }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function money(n){ return (Math.round(n*10)/10).toString().replace('.',','); }
+function applyPen(pen){
+  // размер по справочнику показываем целиком, удерживаем не больше половины текущей ЗП
+  S.pens[pen.code] = (S.pens[pen.code]||0)+1;
+  if(!pen.sum) return {txt: pen.code+' · замечание', held:0};
+  var held = Math.min(pen.sum, Math.round(S.sal*0.5*10)/10);
+  S.sal = Math.round((S.sal-held)*10)/10;
+  S.held = Math.round(((S.held||0)+held)*10)/10;
+  return {txt: pen.code+' · '+pen.sum+' USDT по справочнику'+(held>0?(' · удержано '+money(held)):' · удерживать пока нечего'), held:held};
+}
+function go(id){
+  ['scMap','scLesson','scBoss','scDone','scMe'].forEach(function(s){ $(s).classList.toggle('on', s===id); });
+  window.scrollTo(0,0);
+  if(id==='scMap'){ renderMap(); }
+  if(id==='scMe'){ renderMe(); }
+}
+function toast(t){
+  var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d);
+  setTimeout(function(){ d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(function(){d.remove();},320); },1900);
+}
+function confetti(){
+  var w=document.createElement('div'); w.className='conf';
+  var cl=['#22d39a','#f5c84b','#4aa8ff','#9b7bff','#ff5a6a'];
+  for(var i=0;i<46;i++){
+    var p=document.createElement('i');
+    p.style.left=Math.random()*100+'vw';
+    p.style.background=cl[i%cl.length];
+    p.style.animationDelay=(Math.random()*.5)+'s';
+    p.style.animationDuration=(1.4+Math.random()*.9)+'s';
+    w.appendChild(p);
+  }
+  document.body.appendChild(w); setTimeout(function(){w.remove();},2700);
+}
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+/* ---------- счётчики ---------- */
+function totalSteps(){ var n=0; ISLANDS.forEach(function(i){ n+=i.lessons.length; }); return n+BOSSES.length; }
+function doneSteps(){ var n=0; for(var k in S.les) if(S.les[k]) n++; for(var b in S.boss) if(S.boss[b]) n++; return n; }
+function islDone(is){ for(var i=0;i<is.lessons.length;i++) if(!S.les[is.id+'.'+i]) return false; return true; }
+function islCount(is){ var n=0; for(var i=0;i<is.lessons.length;i++) if(S.les[is.id+'.'+i]) n++; return n; }
+function nodeDone(n){ return n.kind==='isl' ? islDone(n.isl) : !!S.boss[n.boss.id]; }
+function nodeOpen(i){ for(var k=0;k<i;k++) if(!nodeDone(NODES[k])) return false; return true; }
+function rank(){ var d=doneSteps(), r=RANKS[0][1]; for(var i=0;i<RANKS.length;i++) if(d>=RANKS[i][0]) r=RANKS[i][1]; return r; }
+
+function hud(){
+  $('hSal').textContent=money(S.sal); $('hXp').textContent=S.xp; $('hStreak').textContent=S.streak;
+}
+
+/* ---------- карта ---------- */
+function renderMap(){
+  hud();
+  var pct = Math.round(doneSteps()/totalSteps()*100);
+  $('rankName').textContent = rank(); $('rankPct').textContent = pct+'%'; $('rankBar').style.width = pct+'%';
+  var nx = NODES.findIndex(function(n,i){ return !nodeDone(n) && nodeOpen(i); });
+  $('mapHi').textContent = doneSteps()===0 ? 'Смена начинается' : (pct===100 ? 'Стажировка пройдена' : 'Продолжаем');
+  $('mapSub').textContent = pct===100 ? 'Все острова и все три боя закрыты. Устный тест — с наставником.'
+    : (nx>=0 ? 'Дальше: '+(NODES[nx].kind==='isl'?NODES[nx].isl.name:NODES[nx].boss.name) : '14 островов, 3 боя.');
+
+  if(S.debt.length){ $('debtBox').classList.remove('hide'); $('debtN').textContent = S.debt.length+' '+plural(S.debt.length,['вопрос','вопроса','вопросов'])+' ждут повтора'; }
+  else $('debtBox').classList.add('hide');
+
+  var h='';
+  NODES.forEach(function(n,i){
+    var done=nodeDone(n), open=nodeOpen(i), cls=[], tap='';
+    cls.push(n.kind==='boss'?'boss':'');
+    if(done) cls.push('done'); else if(open) cls.push('now'); else cls.push('lock');
+    if(open||done) tap = n.kind==='isl' ? 'openIsland('+n.isl.id+')' : 'openBoss(\''+n.boss.id+'\')';
+    var icon = n.kind==='isl'? n.isl.icon : n.boss.icon;
+    var kick = n.kind==='isl'? ('Остров '+n.isl.id) : 'Бой';
+    var nm = n.kind==='isl'? n.isl.name : n.boss.name;
+    var sub = n.kind==='isl'? n.isl.sub : n.boss.sub;
+    var mark = done? '<div class="mark">✓</div>' : (!open? '<div class="mark">🔒</div>':'');
+    var dots='';
+    if(n.kind==='isl'){
+      dots='<div class="dots">';
+      for(var L=0;L<n.isl.lessons.length;L++) dots += '<i class="'+(S.les[n.isl.id+'.'+L]?'f':'')+'"></i>';
+      dots+='</div>';
+    }
+    h += '<button class="node '+cls.join(' ')+'" '+(tap?'onclick="'+tap+'"':'disabled')+'>'
+      + '<div class="disc">'+icon+mark+'</div>'
+      + '<div class="nmeta"><div class="k">'+kick+'</div><div class="n">'+esc(nm)+'</div><div class="s">'+esc(sub)+'</div>'+dots+'</div></button>';
+  });
+  $('path').innerHTML = h + '<svg id="pathSvg" preserveAspectRatio="none"></svg>';
+}
+function plural(n,f){ n=Math.abs(n)%100; var n1=n%10; if(n>10&&n<20) return f[2]; if(n1>1&&n1<5) return f[1]; if(n1===1) return f[0]; return f[2]; }
+
+/* ---------- выбор урока на острове ---------- */
+function openIsland(id){
+  var is = ISLANDS.filter(function(x){return x.id===id;})[0];
+  var nx = 0; for(var i=0;i<is.lessons.length;i++){ if(!S.les[id+'.'+i]){ nx=i; break; } nx=i; }
+  if(islDone(is)){
+    // всё пройдено — повтор первого незакрытого или первого урока
+    nx = 0;
+  }
+  startLesson(is, nx);
+}
+
+/* ---------- УРОК ---------- */
+var L = null;
+function startLesson(is, idx){
+  var les = is.lessons[idx];
+  L = {isl:is, idx:idx, q:shuffle(les.q), i:0, lives:3, err:0, sal:0, xp:0, pens:[], debtMode:false, title:les.t};
+  go('scLesson'); drawQ();
+}
+function startDebt(){
+  if(!S.debt.length) return;
+  var qs = S.debt.slice(0,8).map(function(d){ return d.q; });
+  L = {isl:{id:0,name:'Разбор ошибок',icon:'🩹'}, idx:-1, q:qs, i:0, lives:3, err:0, sal:0, xp:0, pens:[], debtMode:true, title:'Разбор ошибок'};
+  go('scLesson'); drawQ();
+}
+function quitLesson(){ if(confirm('Выйти? Прогресс этого урока не сохранится.')) go('scMap'); }
+
+function drawQ(){
+  var q = L.q[L.i];
+  $('lsBar').style.width = Math.round(L.i/L.q.length*100)+'%';
+  var hh=''; for(var i=0;i<3;i++) hh += '<span class="'+(i<L.lives?'':'off')+'">❤️</span>';
+  $('lsHearts').innerHTML = hh;
+  var tag = L.debtMode ? '<span class="tag m">Разбор</span>' : '<span class="tag">'+esc(L.isl.icon+' '+L.title)+'</span>';
+  var h = '<div class="tagrow">'+tag+'<span class="tag m">'+(L.i+1)+' / '+L.q.length+'</span></div>';
+  h += '<p class="qtext">'+esc(q.q)+'</p>';
+  if(q.msg && q.t!=='spot') h += '<div class="msgbox"><div class="who">💬 '+esc(q.who||'Сообщение')+'</div>'+esc(q.msg)+'</div>';
+
+  if(q.t==='choice' || q.t==='multi'){
+    if(q.t==='multi') h += '<p class="qhint">Можно выбрать несколько</p>';
+    var ltr='ABCDEFG';
+    q._ord = q._ord || shuffle(q.opts.map(function(_,i){return i;}));
+    h += '<div id="opts">';
+    q._ord.forEach(function(oi,vi){
+      h += '<button class="opt" data-i="'+oi+'" onclick="pick('+oi+')"><div class="ltr">'+ltr[vi]+'</div><div>'+esc(q.opts[oi])+'</div></button>';
+    });
+    h += '</div>';
+  }
+  else if(q.t==='order'){
+    q._ord = q._ord || shuffle(q.items.map(function(_,i){return i;}));
+    h += '<div class="slots" id="slots"><div class="empty">Нажимай по порядку →</div></div><div class="chips" id="chips">';
+    q._ord.forEach(function(oi){ h += '<button class="ch" id="ch'+oi+'" onclick="addSlot('+oi+')">'+esc(q.items[oi])+'</button>'; });
+    h += '</div>';
+  }
+  else if(q.t==='spot'){
+    h += '<p class="qhint">Нажми на фрагмент, в котором ошибка</p><div class="spotwrap" id="spot">';
+    q.msg.forEach(function(seg,i){
+      h += '<span class="sp" data-i="'+i+'" onclick="pickSpot('+i+')">'+esc(seg[0])+'</span>';
+    });
+    h += '</div>';
+  }
+  else if(q.t==='num'){
+    h += '<input class="numin" id="numin" type="text" inputmode="decimal" autocomplete="off" placeholder="0" oninput="numChanged()">';
+    h += '<div class="unit">'+esc(q.unit||'')+'</div>';
+  }
+  $('qbody').innerHTML = h;
+  L.sel = (q.t==='multi')? [] : null; L.slots = [];
+  foot('<button class="btn" id="chkBtn" disabled onclick="check()">Проверить</button>');
+  if(q.t==='num') setTimeout(function(){ var el=$('numin'); if(el) el.focus(); },120);
+}
+function foot(html){ $('lsFoot').innerHTML = html; }
+function armed(on){ var b=$('chkBtn'); if(b){ b.disabled=!on; b.className = on?'btn main':'btn'; } }
+
+function pick(i){
+  var q=L.q[L.i]; hap();
+  if(q.t==='multi'){
+    var k=L.sel.indexOf(i); if(k<0) L.sel.push(i); else L.sel.splice(k,1);
+    [].forEach.call(document.querySelectorAll('#opts .opt'), function(el){
+      el.classList.toggle('sel', L.sel.indexOf(+el.dataset.i)>=0);
+    });
+    armed(L.sel.length>0);
+  } else {
+    L.sel=i;
+    [].forEach.call(document.querySelectorAll('#opts .opt'), function(el){ el.classList.toggle('sel', +el.dataset.i===i); });
+    armed(true);
+  }
+}
+function addSlot(i){
+  var q=L.q[L.i]; hap();
+  L.slots.push(i); $('ch'+i).classList.add('used');
+  drawSlots(); armed(L.slots.length===q.items.length);
+}
+function rmSlot(k){
+  var i=L.slots[k]; L.slots.splice(k,1); $('ch'+i).classList.remove('used'); hap();
+  drawSlots(); armed(false);
+}
+function drawSlots(){
+  var q=L.q[L.i], el=$('slots');
+  if(!L.slots.length){ el.innerHTML='<div class="empty">Нажимай по порядку →</div>'; return; }
+  el.innerHTML = L.slots.map(function(i,k){
+    return '<div class="slot" id="sl'+k+'"><div class="num">'+(k+1)+'</div><div style="flex:1">'+esc(q.items[i])+'</div><button class="rm" onclick="rmSlot('+k+')">✕</button></div>';
+  }).join('');
+}
+function pickSpot(i){
+  L.sel=i; hap();
+  [].forEach.call(document.querySelectorAll('#spot .sp'), function(el){ el.classList.toggle('sel', +el.dataset.i===i); });
+  armed(true);
+}
+function numChanged(){ armed($('numin').value.trim().length>0); }
+
+function check(){
+  var q=L.q[L.i], ok=false;
+  if(q.t==='choice'){
+    ok = (L.sel===q.ok);
+    [].forEach.call(document.querySelectorAll('#opts .opt'), function(el){
+      var i=+el.dataset.i; el.classList.remove('sel');
+      if(i===q.ok) el.classList.add('ok');
+      else if(i===L.sel) el.classList.add('bad');
+      else el.classList.add('dim');
+    });
+  }
+  else if(q.t==='multi'){
+    var a=L.sel.slice().sort().join(','), b=q.ok.slice().sort().join(',');
+    ok = (a===b);
+    [].forEach.call(document.querySelectorAll('#opts .opt'), function(el){
+      var i=+el.dataset.i; el.classList.remove('sel');
+      if(q.ok.indexOf(i)>=0) el.classList.add('ok');
+      else if(L.sel.indexOf(i)>=0) el.classList.add('bad');
+      else el.classList.add('dim');
+    });
+  }
+  else if(q.t==='order'){
+    ok = L.slots.every(function(v,k){ return v===k; });
+    L.slots.forEach(function(v,k){ var el=$('sl'+k); if(el) el.classList.add(v===k?'ok':'bad'); });
+  }
+  else if(q.t==='spot'){
+    var want=[]; q.msg.forEach(function(s,i){ if(s[1]) want.push(i); });
+    ok = want.indexOf(L.sel)>=0;
+    [].forEach.call(document.querySelectorAll('#spot .sp'), function(el){
+      var i=+el.dataset.i; el.classList.remove('sel');
+      if(want.indexOf(i)>=0) el.classList.add('ok'); else if(i===L.sel) el.classList.add('bad');
+    });
+  }
+  else if(q.t==='num'){
+    var v=parseFloat(($('numin').value||'').replace(/\s/g,'').replace(',','.'));
+    ok = Math.abs(v-q.ok) <= (q.tol||0);
+    $('numin').classList.add(ok?'ok':'bad'); $('numin').blur();
+  }
+
+  var pen = null, add='';
+  if(ok){
+    hap('ok'); L.xp+=10; L.sal+=0.5;
+    add = '<div class="money plus">+10 XP · +0,5 USDT</div>';
+  } else {
+    hap('bad'); L.lives--; L.err++;
+    $('app').classList.add('sh'); setTimeout(function(){ $('app').classList.remove('sh'); },360);
+    if(q.pen){
+      pen=q.pen; L.pens.push(pen);
+      add='<div class="money minus">'+applyPen(pen).txt+'</div>';
+    }
+    if(!L.debtMode) S.debt.push({q:q, isl:L.isl.id, t:Date.now()});
+    var hh=''; for(var i=0;i<3;i++) hh += '<span class="'+(i<L.lives?'':'off')+'">❤️</span>';
+    $('lsHearts').innerHTML = hh;
+  }
+
+  var v = '<div class="verdict '+(ok?'good':'bad')+'">'
+    + '<div class="h">'+(ok?'✅ Верно':'❌ Не так')+'</div>'
+    + '<div class="d">'+esc(q.why)+'</div>'
+    + (q.src?'<div class="src">📎 '+esc(q.src)+'</div>':'')
+    + add + '</div>';
+  var last = (L.i===L.q.length-1);
+  foot(v + '<button class="btn '+(ok?'main':'red')+'" onclick="next()">'+(L.lives<=0?'Смена сорвана':(last?'Завершить':'Дальше'))+'</button>');
+  save();
+}
+
+function next(){
+  if(L.lives<=0){ failLesson(); return; }
+  L.i++;
+  if(L.i>=L.q.length) finishLesson();
+  else drawQ();
+}
+function failLesson(){
+  $('dnIcon').textContent='🫠';
+  $('dnTitle').textContent='Смена сорвана';
+  $('dnSub').textContent='Три ошибки за один урок. В реальной смене это уже потерянные деньги. Пройди урок заново — теперь ты знаешь, где подвох.';
+  $('dnSal').textContent='0'; $('dnXp').textContent='+'+L.xp; $('dnErr').textContent=L.err;
+  $('dnPens').innerHTML = pensHtml(L.pens);
+  $('dnBtn').textContent='Пройти заново';
+  $('dnBtn').onclick=function(){ if(L.debtMode) startDebt(); else startLesson(L.isl, L.idx); };
+  go('scDone'); save();
+}
+function finishLesson(){
+  var perfect = L.err===0;
+  var bonusSal = perfect?2:0, bonusXp = perfect?30:0;
+  L.sal += 2.5 + bonusSal; L.xp += bonusXp;
+  S.sal += L.sal; S.xp += L.xp; S.errs += L.err;
+
+  if(L.debtMode){
+    var used = L.q.length;
+    S.debt = S.debt.slice(used);
+  } else {
+    var key = L.isl.id+'.'+L.idx;
+    var first = !S.les[key];
+    S.les[key] = true;
+    if(!S.best[key] || L.err < S.best[key]) S.best[key] = L.err;
+  }
+  // streak
+  var t=today();
+  if(S.lastDay!==t){ S.streak = (S.lastDay===yest())? S.streak+1 : 1; S.lastDay=t; }
+
+  var isl = L.isl, finishedIsland = (!L.debtMode && islDone(isl));
+  $('dnIcon').textContent = perfect?'🏆':(finishedIsland?'🏅':'✨');
+  $('dnTitle').textContent = finishedIsland ? ('Остров '+isl.id+' закрыт') : (perfect?'Чисто!':'Урок пройден');
+  $('dnSub').textContent = L.debtMode ? 'Разбор закрыт. Эти вопросы больше не висят.'
+    : (perfect ? 'Ни одной ошибки. Именно так смена и должна выглядеть.'
+      : 'Ошибки ушли в «Разбор» — вернутся, пока не закроешь их.');
+  $('dnSal').textContent='+'+money(L.sal); $('dnXp').textContent='+'+L.xp; $('dnErr').textContent=L.err;
+  $('dnPens').innerHTML = pensHtml(L.pens);
+  $('dnBtn').textContent='На карту'; $('dnBtn').onclick=function(){ go('scMap'); };
+  go('scDone');
+  if(perfect||finishedIsland){ confetti(); hap('ok'); }
+  save();
+}
+function pensHtml(list){
+  if(!list || !list.length) return '';
+  var seen={}, out='';
+  list.forEach(function(p){ if(seen[p.code]) return; seen[p.code]=1;
+    out += '<div class="pen"><span><code>'+p.code+'</code></span><b>'+(p.sum>0?('−'+p.sum+' USDT'):'замечание')+'</b></div>';
+  });
+  return '<div class="sect" style="text-align:left">Штрафы за этот урок</div>'+out;
+}
+
+/* ---------- БОСС ---------- */
+var B = null;
+function openBoss(id){
+  var b = BOSSES.filter(function(x){return x.id===id;})[0];
+  B = {b:b, i:0, sal:0, xp:0, err:0, pens:[], clock:b.clock};
+  $('bossName').textContent=b.name; $('bossSub').textContent=b.sub;
+  $('bossCity').textContent=b.city; $('bossClock').textContent=b.clock; $('bossSal').textContent='0';
+  $('chat').innerHTML='';
+  go('scBoss');
+  bub('sys', null, b.intro);
+  $('bossFoot').innerHTML='<button class="btn main" onclick="bossStep()">Начать смену</button>';
+}
+function bub(kind, who, text){
+  var c=$('chat'), d=document.createElement('div');
+  var cls = kind==='in'?'bub in': kind==='me'?'bub me': kind==='sys'?'bub sys': kind==='alert'?'bub alert':
+            kind==='courier'?'bub in courier': kind==='money'?'bub in money':'bub in';
+  d.className=cls;
+  d.innerHTML = (who?'<div class="nm">'+esc(who)+'</div>':'') + esc(text);
+  c.appendChild(d); window.scrollTo(0,document.body.scrollHeight);
+  setTimeout(function(){ window.scrollTo(0,document.body.scrollHeight); },60);
+  return d;
+}
+function typing(cb){
+  var c=$('chat'), d=document.createElement('div'); d.className='typing';
+  d.innerHTML='<i></i><i></i><i></i>'; c.appendChild(d);
+  window.scrollTo(0,document.body.scrollHeight);
+  setTimeout(function(){ d.remove(); cb(); }, 650);
+}
+function bossStep(){
+  $('bossFoot').innerHTML='';
+  var st = B.b.steps[B.i];
+  if(!st){ finishBoss(); return; }
+  if(st.at){ B.clock=st.at; $('bossClock').textContent=st.at; }
+
+  if(st.k==='ask'){ askBoss(st); return; }
+
+  var kind = st.k, who = st.who||null;
+  if(kind==='in'||kind==='courier'||kind==='money'){
+    typing(function(){ bub(kind, who, st.t); B.i++; setTimeout(bossStep, 260); });
+  } else {
+    bub(kind, who, st.t); B.i++; setTimeout(bossStep, 420);
+  }
+}
+function askBoss(st){
+  bub('sys', null, '❓ '+st.t);
+  var h='';
+  shuffle(st.opts.map(function(_,i){return i;})).forEach(function(oi){
+    h += '<button class="btn sm" style="margin-bottom:8px;text-align:left;justify-content:flex-start" onclick="bossPick('+B.i+','+oi+')">'+esc(st.opts[oi].t)+'</button>';
+  });
+  $('bossFoot').innerHTML = h;
+  window.scrollTo(0,document.body.scrollHeight);
+}
+function bossPick(si, oi){
+  var st = B.b.steps[si], o = st.opts[oi];
+  $('bossFoot').innerHTML='';
+  if(o.say) bub('me','Ты', o.say);
+  var add='';
+  if(o.ok){
+    hap('ok'); B.sal+=1; B.xp+=20; add='<div class="money plus">+20 XP · +1 USDT</div>';
+  } else {
+    hap('bad'); B.err++;
+    if(o.pen){
+      B.pens.push(o.pen);
+      add='<div class="money minus">'+applyPen(o.pen).txt+'</div>';
+    }
+    $('app').classList.add('sh'); setTimeout(function(){ $('app').classList.remove('sh'); },360);
+  }
+  $('bossSal').textContent=money(B.sal);
+  var v='<div class="verdict '+(o.ok?'good':'bad')+'"><div class="h">'+(o.ok?'✅ Верно':'❌ Не так')+'</div>'
+    +'<div class="d">'+esc(o.why)+'</div>'+add+'</div>'
+    +'<button class="btn '+(o.ok?'main':'red')+'" onclick="bossNext()">Смена продолжается</button>';
+  $('bossFoot').innerHTML=v;
+  window.scrollTo(0,document.body.scrollHeight);
+  save();
+}
+function bossNext(){ B.i++; $('bossFoot').innerHTML=''; bossStep(); }
+function finishBoss(){
+  var perfect = B.err===0;
+  var bonus = perfect?15:5;
+  B.sal += bonus; B.xp += perfect?150:60;
+  S.sal += B.sal; S.xp += B.xp; S.errs += B.err;
+  var firstTime = !S.boss[B.b.id];
+  if(perfect || S.boss[B.b.id]) S.boss[B.b.id]=true;
+  else S.boss[B.b.id]=true; // бой засчитывается, но ошибки видны наставнику
+  var t=today(); if(S.lastDay!==t){ S.streak=(S.lastDay===yest())?S.streak+1:1; S.lastDay=t; }
+
+  $('dnIcon').textContent = perfect?'👑':'🏅';
+  $('dnTitle').textContent = perfect?'Смена без ошибок':'Смена отработана';
+  $('dnSub').textContent = perfect
+    ? 'Ни одного неверного решения за всю смену. На настоящей так же — и компания ничего не потеряла.'
+    : 'Смена закрыта, но часть решений стоила компании денег. Штрафы ниже — разбери их с наставником.';
+  $('dnSal').textContent='+'+money(B.sal); $('dnXp').textContent='+'+B.xp; $('dnErr').textContent=B.err;
+  $('dnPens').innerHTML = pensHtml(B.pens);
+  $('dnBtn').textContent='На карту'; $('dnBtn').onclick=function(){ go('scMap'); };
+  go('scDone'); confetti(); hap('ok'); save();
+}
+
+/* ---------- ПРОФИЛЬ ---------- */
+function renderMe(){
+  $('meSal').textContent=money(S.sal); $('meXp').textContent=S.xp;
+  $('meDone').textContent=doneSteps()+'/'+totalSteps();
+  var h='';
+  ISLANDS.forEach(function(is){
+    var c=islCount(is), n=is.lessons.length, pct=Math.round(c/n*100);
+    h += '<div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px">'
+      + '<span>'+is.icon+' '+esc(is.name)+'</span><span style="color:var(--tx2)">'+c+'/'+n+'</span></div>'
+      + '<div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+  });
+  BOSSES.forEach(function(b){
+    h += '<div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px">'
+      + '<span>'+b.icon+' '+esc(b.name)+'</span><span style="color:var(--tx2)">'+(S.boss[b.id]?'сдан':'—')+'</span></div>'
+      + '<div class="bar"><i style="width:'+(S.boss[b.id]?100:0)+'%;background:linear-gradient(90deg,#c89520,#f5c84b)"></i></div></div>';
+  });
+  $('meBars').innerHTML=h;
+
+  if((S.held||0)>0){ $('mePens').innerHTML=''; }
+  var p='', any=false;
+  if((S.held||0)>0) p += '<div class="pen"><span>Удержано за стажировку</span><b>−'+money(S.held)+' USDT</b></div>';
+  for(var code in S.pens){ any=true; p += '<div class="pen"><span><code>'+code+'</code></span><b>×'+S.pens[code]+'</b></div>'; }
+  $('mePens').innerHTML = (any||(S.held||0)>0)? p : '<div class="empty-st"><div class="e">🫧</div>Ни одного штрафа. Так и держи.</div>';
+  $('meVer').textContent='Операторская академия · '+VER;
+}
+function exportProgress(){
+  var t='Операторская академия — сводка\n';
+  t+='Этапов: '+doneSteps()+'/'+totalSteps()+' · XP '+S.xp+' · виртуальная ЗП '+money(S.sal)+' USDT · удержано штрафами '+money(S.held||0)+' USDT · ошибок всего '+S.errs+'\n\nПо модулям:\n';
+  ISLANDS.forEach(function(is){ t+= is.id+'. '+is.name+': '+islCount(is)+'/'+is.lessons.length+'\n'; });
+  BOSSES.forEach(function(b){ t+= b.name+': '+(S.boss[b.id]?'сдан':'не сдан')+'\n'; });
+  t+='\nШтрафы:\n';
+  var any=false; for(var c in S.pens){ any=true; t+= c+' ×'+S.pens[c]+'\n'; }
+  if(!any) t+='нет\n';
+  try{
+    navigator.clipboard.writeText(t).then(function(){ toast('Сводка скопирована'); },function(){ fallbackCopy(t); });
+  }catch(e){ fallbackCopy(t); }
+}
+function fallbackCopy(t){
+  var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select();
+  try{ document.execCommand('copy'); toast('Сводка скопирована'); }catch(e){ toast('Не вышло скопировать'); }
+  a.remove();
+}
+function resetAll(){
+  if(!confirm('Обнулить весь прогресс стажировки?')) return;
+  S={sal:0,xp:0,streak:0,lastDay:'',les:{},boss:{},debt:[],pens:{},errs:0,best:{},held:0};
+  save(); toast('Прогресс обнулён'); go('scMap');
+}
+
+/* ---------- старт ---------- */
+(function init(){
+  try{
+    if(TG){
+      TG.ready(); TG.expand();
+      if(TG.setHeaderColor) TG.setHeaderColor('#0b0f14');
+      if(TG.setBackgroundColor) TG.setBackgroundColor('#0b0f14');
+      if(TG.disableVerticalSwipes) TG.disableVerticalSwipes();
+    }
+  }catch(e){}
+  load(function(){
+    renderMap();
+    if(TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.first_name){
+      var nm = TG.initDataUnsafe.user.first_name;
+      if(doneSteps()===0) $('mapHi').textContent = nm+', смена начинается';
+    }
+  });
+})();
+</script>
+</body>
+</html>
