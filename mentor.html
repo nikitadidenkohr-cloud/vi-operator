@@ -61,15 +61,15 @@ var cur=null;
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function ago(t){var d=(Date.now()-new Date(t).getTime())/1000;if(d<90)return 'только что';if(d<5400)return Math.round(d/60)+' мин назад';if(d<172800)return Math.round(d/3600)+' ч назад';return Math.round(d/86400)+' дн назад';}
 function tm(t){var d=new Date(t);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
-var KIND={open:'зашёл',answer:'ответ',lesson_start:'начал урок',lesson_done:'урок пройден',lesson_fail:'смена сорвана',boss_start:'начал бой',boss_step:'решение в бою',boss_done:'бой закрыт',debt_done:'разбор закрыт'};
+var KIND={open:'зашёл',answer:'ответ',intro_start:'открыл теорию',intro_done:'разобрал тему',cases_start:'начал разбор ситуаций',case_answer:'решение в ситуации',cases_done:'разбор ситуаций пройден',lesson_start:'начал урок',lesson_done:'урок пройден',lesson_fail:'смена сорвана',boss_start:'начал бой',boss_step:'решение в бою',boss_done:'бой закрыт',debt_done:'разбор закрыт'};
 var TN={choice:'выбор',multi:'несколько верных',order:'порядок шагов',spot:'найди ошибку',num:'число'};
 var ISL={1:'Компания и роли',2:'Рабочее место',3:'Что мы меняем',4:'Общение с клиентом',5:'Проверка и скам',6:'Калькулятор',7:'Согласование заявки',8:'Курьерский обмен',9:'Онлайн и банкомат',10:'Валюта и обратный',11:'Нячанг',12:'Учёт операций',13:'Закрытие кассы',14:'Границы и штрафы'};
 function saveKey(){K=document.getElementById('kinp').value.trim();localStorage.setItem('vi_mentor_key',K);location.search='?k='+encodeURIComponent(K);}
 function gate(){document.getElementById('gate').style.display='block';document.getElementById('main').style.display='none';}
-function card(t){var steps=(t.lessons||[]).length+(t.bosses||[]).length;
+function card(t){var steps=(t.lessons||[]).length+(t.bosses||[]).length+(t.learned||[]).length+(t.cased||[]).length;
  return '<button class="tc'+(cur===t.id?' on':'')+'" onclick="pick('+t.id+')"><b>'+esc(t.name)+(t.verified?' <span class="badge v">подпись ок</span>':' <span class=badge>без подписи</span>')+'</b>'+
  '<div class=mut>'+(t.username?'@'+esc(t.username):'ID '+t.id)+' · '+ago(t.last_seen)+'</div>'+
- '<div class=r><span>этапов '+steps+'/29</span><span class=em>'+t.xp+' XP</span><span class=gd>'+t.sal+' USDT</span><span class=rd>ошибок '+t.errs+'</span></div></button>';}
+ '<div class=r><span>этапов '+steps+'/57</span><span class=gd>🏆 '+((t.ach||[]).length)+'/26</span><span class=em>'+(t.pct||0)+'% ошибок</span></div></button>';}
 function loadList(){
  if(!K){gate();return;}
  fetch(API+'/stats?k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(d){
@@ -94,9 +94,25 @@ function detail(id){
    '<div class=st><b class=gd>'+s.lessonsDone+'</b><span>уроков пройдено</span></div>'+
    '<div class=st><b class=rd>'+s.lessonsFail+'</b><span>смен сорвано</span></div>'+
    '<div class=st><b class=gd>'+s.bosses+'</b><span>боёв закрыто</span></div>'+
-   '<div class=st><b class=rd>'+(o.held||0)+'</b><span>удержано USDT</span></div></div>';
+   '<div class=st><b class=bl>'+s.intro+'</b><span>тем разобрано</span></div>'+
+   '<div class=st><b class=gd>'+((o.ach||[]).length)+'/26</b><span>ачивок</span></div>'+
+   '<div class=st><b class=em>'+s.caseRight+'/'+s.caseAll+'</b><span>ситуаций верно</span></div></div>';
   if(s.bossAll)h+='<div class=mut style="margin:-6px 0 4px">В боях верных решений: '+s.bossRight+' из '+s.bossAll+'</div>';
   if((o.debt||[]).length)h+='<div class=mut style="margin:2px 0 4px">Висит в разборе ошибок: '+o.debt.length+'</div>';
+  var ACHN={a1:'Первая смена',a2:'Берег взят',a3:'Боевое крещение',a4:'Без единой',a5:'Работа над ошибками',a6:'Три дня подряд',a7:'Начало положено',
+   b1:'Остров без потерь',b2:'Смена без промахов',b3:'Двадцать подряд',b4:'Неделя стажировки',b5:'Все берега',b6:'Ни одной сорванной',b7:'Разобрался',
+   c1:'Три смены без ошибок',c2:'Полсотни подряд',c3:'С первого раза',c4:'Твёрдая рука',c5:'Холодный расчёт',c6:'Почти без промаха',
+   d1:'Нюх на скам',d2:'Чистая касса',d3:'Без потерь',d4:'Два города',d5:'Считаю точно',d6:'По шагам'};
+  if((o.ach||[]).length){
+   h+='<h2>Ачивки</h2><div class=box>'+o.ach.map(function(a){return '<span class=badge style="margin:0 6px 6px 0;display:inline-block">'+esc(ACHN[a]||a)+'</span>';}).join('')+'</div>';}
+  var isLearn = (o.learned||[]).length, isCase=(o.cased||[]).length;
+  h+='<h2>Изучение материала</h2><div class=box>'+
+   '<div class=row><span>Теория разобрана</span><div class=bar><i style="width:'+Math.round(isLearn/14*100)+'%"></i></div><span class=mut>'+isLearn+'/14 островов</span></div>'+
+   '<div class=row><span>Разбор ситуаций пройден</span><div class=bar><i style="width:'+Math.round(isCase/14*100)+'%"></i></div><span class=mut>'+isCase+'/14 островов</span></div>'+
+   '<div class=row><span>Верных решений в ситуациях</span><div class="bar'+((s.caseAll&&s.caseRight/s.caseAll<0.7)?' r':'')+'"><i style="width:'+(s.caseAll?Math.round(s.caseRight/s.caseAll*100):0)+'%"></i></div><span class=mut>'+s.caseRight+' из '+s.caseAll+'</span></div></div>';
+  if((d.casesHard||[]).length){
+   h+='<h2>Ситуации, где выбрал не то</h2><div class=box>'+d.casesHard.map(function(c){
+    return '<div class=row><span>'+(c.island?('<code>'+c.island+'</code> '):'')+esc(c.title||'')+'</span><span class=rd>'+c.bad+' из '+c.all+'</span></div>';}).join('')+'</div>';}
   var days=Object.keys(d.byDay||{}).sort().slice(-14);
   if(days.length){var mx=1;days.forEach(function(k){if(d.byDay[k].n>mx)mx=d.byDay[k].n;});
    h+='<h2>Активность по дням</h2><div class=box><div class=days>'+days.map(function(k){var v=d.byDay[k];
@@ -112,9 +128,9 @@ function detail(id){
   if(tk.length){h+='<h2>По типам заданий</h2><div class=box>'+tk.map(function(k){var v=bt[k];var p=Math.round(v.bad/v.all*100);
    return '<div class=row><span>'+(TN[k]||k)+'</span><div class="bar'+(p>30?' r':'')+'"><i style="width:'+Math.max(p,2)+'%"></i></div><span class=mut>'+p+'% ошибок · '+v.all+'</span></div>';}).join('')+'</div>';}
   var pens=o.pens||{};var pk=Object.keys(pens);
-  h+='<h2>Штрафы</h2><div class=box>'+(pk.length?pk.map(function(k){return '<div class=row><code>'+esc(k)+'</code><span class=rd>×'+pens[k]+'</span></div>';}).join(''):'<div class=mut>Ни одного штрафа</div>')+'</div>';
+  h+='<h2>Нарушения (видно только тебе)</h2><div class=box>'+(pk.length?pk.map(function(k){return '<div class=row><code>'+esc(k)+'</code><span class=rd>×'+pens[k]+'</span></div>';}).join(''):'<div class=mut>Ни одного штрафа</div>')+'</div>';
   h+='<h2>Лента</h2><div class="box feed">'+(d.feed||[]).map(function(e){
-   var c=(e.kind==='answer'||e.kind==='boss_step')?(e.ok?'ok':'no'):'nt';
+   var c=(e.kind==='answer'||e.kind==='boss_step'||e.kind==='case_answer')?(e.ok?'ok':'no'):'nt';
    var t=KIND[e.kind]||e.kind;
    var ex=e.title?' — '+esc(e.title):'';
    var pen=e.pen?' <code>'+esc(e.pen)+'</code>':'';
